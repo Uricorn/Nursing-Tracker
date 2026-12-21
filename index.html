@@ -338,6 +338,17 @@
             <p class="small">Everything stays on this device. Back up before you change phone.</p>
             <p><button id="clear" type="button" class="link">Clear all</button></p>
           </div>
+
+          <div class="card">
+            <h2>Partner</h2>
+            <div class="actions wrap">
+              <button id="share-entries" type="button" class="soft">Share a code</button>
+              <button id="import-entries" type="button" class="soft">Add from partner</button>
+            </div>
+            <p class="small">
+              Send today's entries as a short code, or paste the one your partner sent.
+            </p>
+          </div>
         </section>
       </div>
 
@@ -414,6 +425,44 @@
             <button class="soft" type="submit">Save</button>
             <button id="amount-cancel" class="link" type="button">Cancel</button>
             <button id="amount-delete" class="link" type="button">Delete</button>
+          </div>
+        </form>
+      </dialog>
+
+      <dialog id="share-code" aria-labelledby="share-title">
+        <h2 id="share-title">Share entries</h2>
+        <p class="small">
+          Send it in a private message. The code holds your log and is not encrypted.
+        </p>
+        <div class="chips" role="group" aria-label="Which entries">
+          <button type="button" data-share-range="today" aria-pressed="true">Today</button>
+          <button type="button" data-share-range="day" aria-pressed="false">Last 24 hours</button>
+          <button type="button" data-share-range="all" aria-pressed="false">Everything</button>
+        </div>
+        <label
+          >Code <textarea id="share-text" class="code" dir="ltr" rows="4" readonly></textarea>
+        </label>
+        <div class="actions wrap">
+          <button id="share-copy" class="soft" type="button">Copy</button>
+          <button id="share-send" class="soft" type="button">Send</button>
+          <button id="share-close" class="link" type="button">Close</button>
+        </div>
+      </dialog>
+
+      <dialog id="import-code" aria-labelledby="import-title">
+        <form id="import-form">
+          <h2 id="import-title">Add from partner</h2>
+          <p class="small">
+            Paste the code your partner sent. Entries you already have are skipped.
+          </p>
+          <label
+            >Code
+            <textarea id="import-text" class="code" dir="ltr" rows="4"></textarea>
+          </label>
+          <p id="import-error" class="notice" role="alert" hidden>That code could not be read.</p>
+          <div class="actions wrap">
+            <button class="soft" type="submit">Add</button>
+            <button id="import-cancel" class="link" type="button">Cancel</button>
           </div>
         </form>
       </dialog>

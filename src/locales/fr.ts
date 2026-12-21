@@ -159,4 +159,27 @@ export const fr: Record<string, string> = {
   "Set exact times": "Saisir les heures exactes",
   "{wet} wet · {dirty} dirty in 24h": "{wet} mouillées · {dirty} sales en 24 h",
   "Last: {what} · {time} ago": "Dernière : {what} · il y a {time}",
+  Partner: "Partenaire",
+  "Share a code": "Partager un code",
+  "Add from partner": "Ajouter du partenaire",
+  "Send today's entries as a short code, or paste the one your partner sent.":
+    "Envoyez les entrées du jour sous forme de code court, ou collez celui de votre partenaire.",
+  "Share entries": "Partager des entrées",
+  "Send it in a private message. The code holds your log and is not encrypted.":
+    "Envoyez-le dans un message privé. Le code contient votre journal et n'est pas chiffré.",
+  "Which entries": "Quelles entrées",
+  Everything: "Tout",
+  Code: "Code",
+  Copy: "Copier",
+  Send: "Envoyer",
+  Close: "Fermer",
+  "Paste the code your partner sent. Entries you already have are skipped.":
+    "Collez le code envoyé par votre partenaire. Les entrées que vous avez déjà sont ignorées.",
+  "That code could not be read.": "Impossible de lire ce code.",
+  Add: "Ajouter",
+  "Code copied.": "Code copié.",
+  "Select the code and copy it.": "Sélectionnez le code et copiez-le.",
+  "Added 1 new entry.": "1 nouvelle entrée ajoutée.",
+  "Added {count} new entries.": "{count} nouvelles entrées ajoutées.",
+  "Nothing new in that code.": "Rien de nouveau dans ce code.",
 };

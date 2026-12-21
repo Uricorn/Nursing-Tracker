@@ -2,7 +2,7 @@ import "./style.css";
 import { initViews } from "./views";
 import { getLocale, initI18n, t } from "./i18n";
 import { showToast } from "./toast";
-import { backupJson, download, toCsv } from "./share";
+import { backupJson, decodeCode, download, encodeCode, mergeData, toCsv } from "./share";
 import { fromLocalInput, toLocalInput } from "./editor";
 import {
   DAY,
@@ -75,6 +75,8 @@ let pumpSide: PumpSide = "left";
 let quickSide: Side | "both" = "left";
 let quickMin = 15;
 let quickAgo = 0;
+/** Which entries the share code carries: today, the last 24 hours, or everything. */
+let shareRange: "today" | "day" | "all" = "today";
 
 const clock = $("clock");
 const label = $("state-label");
@@ -140,6 +142,12 @@ const defaultBottle = $<HTMLInputElement>("default-bottle");
 const defaultBottleUnit = $("default-bottle-unit");
 const quickFeed = $<HTMLDialogElement>("quick-feed");
 const quickForm = $<HTMLFormElement>("quick-form");
+const shareDialog = $<HTMLDialogElement>("share-code");
+const shareText = $<HTMLTextAreaElement>("share-text");
+const importDialog = $<HTMLDialogElement>("import-code");
+const importForm = $<HTMLFormElement>("import-form");
+const importText = $<HTMLTextAreaElement>("import-text");
+const importError = $("import-error");
 
 const save = (): void => {
   try {
@@ -148,6 +156,11 @@ const save = (): void => {
     showToast(t("Could not save. Storage may be full."));
   }
 };
+
+/** Remember a deletion, so a code from the other phone does not bring the entry back. */
+function forget(id: string): void {
+  data.deleted = [...(data.deleted ?? []), id].slice(-500);
+}
 
 const time = (ms: number): string =>
   new Date(ms).toLocaleTimeString(getLocale(), { hour: "2-digit", minute: "2-digit" });
@@ -691,6 +704,7 @@ editor.addEventListener("close", () => {
 
 edDelete.addEventListener("click", () => {
   if (!editing) return;
+  forget(editing.id);
   data.feeds = data.feeds.filter((feed) => feed !== editing);
   save();
   renderAll();
@@ -818,10 +832,12 @@ amountDelete.addEventListener("click", () => {
   if (!target) return;
   if ("bottle" in target) {
     const bottle = target.bottle;
+    forget(bottle.id);
     data.bottles = data.bottles.filter((b) => b !== bottle);
     showToast(t("Bottle removed."));
   } else {
     const pump = target.pump;
+    forget(pump.id);
     data.pumps = data.pumps.filter((p) => p !== pump);
     showToast(t("Pump removed."));
   }
@@ -866,6 +882,7 @@ log.addEventListener("click", (event) => {
   }
   const removeButton = target.closest<HTMLElement>("[data-del-diaper]");
   if (removeButton) {
+    if (removeButton.dataset.delDiaper) forget(removeButton.dataset.delDiaper);
     data.diapers = data.diapers.filter((d) => d.id !== removeButton.dataset.delDiaper);
     save();
     renderDiaper();
@@ -919,6 +936,89 @@ restoreFile.addEventListener("change", async () => {
   save();
   renderAll();
   showToast(t("Backup restored."));
+});
+
+/* ---------- partner: one short code, sent by text and pasted back ---------- */
+
+/** Midnight today, 24 hours back, or the whole log. */
+function sinceFor(range: typeof shareRange): number {
+  if (range === "all") return 0;
+  if (range === "day") return Date.now() - DAY;
+  const midnight = new Date();
+  midnight.setHours(0, 0, 0, 0);
+  return midnight.getTime();
+}
+
+function renderShareCode(): void {
+  document.querySelectorAll<HTMLButtonElement>("[data-share-range]").forEach((button) => {
+    button.setAttribute("aria-pressed", String(button.dataset.shareRange === shareRange));
+  });
+  shareText.value = encodeCode(data, sinceFor(shareRange));
+}
+
+$("share-entries").addEventListener("click", () => {
+  shareRange = "today";
+  renderShareCode();
+  shareDialog.showModal();
+});
+
+document.querySelectorAll<HTMLButtonElement>("[data-share-range]").forEach((button) => {
+  button.addEventListener("click", () => {
+    shareRange = button.dataset.shareRange as typeof shareRange;
+    renderShareCode();
+  });
+});
+
+async function copyCode(): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(shareText.value);
+    showToast(t("Code copied."));
+  } catch {
+    shareText.select();
+    showToast(t("Select the code and copy it."));
+  }
+}
+
+$("share-copy").addEventListener("click", () => void copyCode());
+
+$("share-send").addEventListener("click", async () => {
+  if (!navigator.share) return void copyCode();
+  try {
+    await navigator.share({ text: shareText.value });
+  } catch {
+    /* the share sheet was dismissed */
+  }
+});
+
+$("share-close").addEventListener("click", () => shareDialog.close());
+
+$("import-entries").addEventListener("click", () => {
+  importText.value = "";
+  importError.hidden = true;
+  importDialog.showModal();
+});
+
+$("import-cancel").addEventListener("click", () => importDialog.close());
+
+importForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const incoming = decodeCode(importText.value);
+  if (!incoming) {
+    importError.hidden = false;
+    return;
+  }
+  const merged = mergeData(data, incoming);
+  data = merged.data;
+  save();
+  renderAll();
+  showToast(
+    merged.added === 0
+      ? t("Nothing new in that code.")
+      : merged.added === 1
+        ? t("Added 1 new entry.")
+        : t("Added {count} new entries.", { count: merged.added }),
+  );
+  importDialog.close();
 });
 
 orb.addEventListener("click", () => {

@@ -156,4 +156,27 @@ export const ar: Record<string, string> = {
   "Set exact times": "تحديد أوقات دقيقة",
   "{wet} wet · {dirty} dirty in 24h": "{wet} مبلل · {dirty} متسخ خلال 24 ساعة",
   "Last: {what} · {time} ago": "الأخير: {what} · قبل {time}",
+  Partner: "الشريك",
+  "Share a code": "مشاركة رمز",
+  "Add from partner": "إضافة من الشريك",
+  "Send today's entries as a short code, or paste the one your partner sent.":
+    "أرسلوا سجلات اليوم كرمز قصير، أو الصقوا الرمز الذي أرسله الشريك.",
+  "Share entries": "مشاركة السجلات",
+  "Send it in a private message. The code holds your log and is not encrypted.":
+    "أرسلوه في رسالة خاصة. الرمز يحتوي على سجلكم وغير مشفّر.",
+  "Which entries": "أي السجلات",
+  Everything: "كل شيء",
+  Code: "الرمز",
+  Copy: "نسخ",
+  Send: "إرسال",
+  Close: "إغلاق",
+  "Paste the code your partner sent. Entries you already have are skipped.":
+    "الصقوا الرمز الذي أرسله الشريك. السجلات الموجودة لديكم تُتخطّى.",
+  "That code could not be read.": "تعذّرت قراءة هذا الرمز.",
+  Add: "إضافة",
+  "Code copied.": "تم نسخ الرمز.",
+  "Select the code and copy it.": "حدّدوا الرمز وانسخوه.",
+  "Added 1 new entry.": "أُضيف سجل جديد واحد.",
+  "Added {count} new entries.": "أُضيفت {count} سجلات جديدة.",
+  "Nothing new in that code.": "لا جديد في هذا الرمز.",
 };

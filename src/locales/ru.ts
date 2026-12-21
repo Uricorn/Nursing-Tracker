@@ -157,4 +157,27 @@ export const ru: Record<string, string> = {
   "Set exact times": "Указать точное время",
   "{wet} wet · {dirty} dirty in 24h": "{wet} мокрых · {dirty} грязных за 24 ч",
   "Last: {what} · {time} ago": "Последний: {what} · {time} назад",
+  Partner: "Партнёр",
+  "Share a code": "Поделиться кодом",
+  "Add from partner": "Добавить от партнёра",
+  "Send today's entries as a short code, or paste the one your partner sent.":
+    "Отправьте сегодняшние записи коротким кодом или вставьте код от партнёра.",
+  "Share entries": "Поделиться записями",
+  "Send it in a private message. The code holds your log and is not encrypted.":
+    "Отправьте его в личном сообщении. Код содержит ваш журнал и не зашифрован.",
+  "Which entries": "Какие записи",
+  Everything: "Всё",
+  Code: "Код",
+  Copy: "Копировать",
+  Send: "Отправить",
+  Close: "Закрыть",
+  "Paste the code your partner sent. Entries you already have are skipped.":
+    "Вставьте код, который прислал партнёр. Записи, которые у вас уже есть, пропускаются.",
+  "That code could not be read.": "Не удалось прочитать этот код.",
+  Add: "Добавить",
+  "Code copied.": "Код скопирован.",
+  "Select the code and copy it.": "Выделите код и скопируйте его.",
+  "Added 1 new entry.": "Добавлена 1 новая запись.",
+  "Added {count} new entries.": "Добавлено новых записей: {count}.",
+  "Nothing new in that code.": "В этом коде нет ничего нового.",
 };

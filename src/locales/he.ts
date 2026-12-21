@@ -155,4 +155,27 @@ export const he: Record<string, string> = {
   "Set exact times": "קביעת זמנים מדויקים",
   "{wet} wet · {dirty} dirty in 24h": "{wet} רטובים · {dirty} מלוכלכים ב־24 שעות",
   "Last: {what} · {time} ago": "אחרון: {what} · לפני {time}",
+  Partner: "בן או בת זוג",
+  "Share a code": "שליחת קוד",
+  "Add from partner": "הוספה מבן או בת הזוג",
+  "Send today's entries as a short code, or paste the one your partner sent.":
+    "שליחת הרשומות של היום כקוד קצר, או הדבקת הקוד שקיבלתם מבן או בת הזוג.",
+  "Share entries": "שליחת רשומות",
+  "Send it in a private message. The code holds your log and is not encrypted.":
+    "שלחו אותו בהודעה פרטית. הקוד מכיל את היומן ואינו מוצפן.",
+  "Which entries": "אילו רשומות",
+  Everything: "הכול",
+  Code: "קוד",
+  Copy: "העתקה",
+  Send: "שליחה",
+  Close: "סגירה",
+  "Paste the code your partner sent. Entries you already have are skipped.":
+    "הדביקו את הקוד שבן או בת הזוג שלחו. רשומות שכבר יש לכם יידלגו.",
+  "That code could not be read.": "לא הצלחנו לקרוא את הקוד.",
+  Add: "הוספה",
+  "Code copied.": "הקוד הועתק.",
+  "Select the code and copy it.": "סמנו את הקוד והעתיקו אותו.",
+  "Added 1 new entry.": "נוספה רשומה חדשה.",
+  "Added {count} new entries.": "נוספו {count} רשומות חדשות.",
+  "Nothing new in that code.": "אין שום דבר חדש בקוד הזה.",
 };

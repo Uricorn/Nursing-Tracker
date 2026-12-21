@@ -25,6 +25,9 @@ Everything you log stays on your phone.
 - **Private by design.** Fully offline, no account, no analytics. Nothing is uploaded, ever.
 - **A log you can fix.** Every feed can be edited or deleted, a missed feed added, and the whole
   log exported as CSV or backed up as JSON.
+- **Two phones, one log.** Send today's entries to your partner as one short code in a message;
+  they paste it into their copy and the entries merge in, with nothing duplicated and nothing
+  deleted coming back. Still no account and no server.
 - **Speaks your language.** English, עברית, العربية, Русский, Español and Français, with
   right-to-left layout for Hebrew and Arabic. It follows your device language.
 - **Tiny and fast.** No UI framework, no runtime dependencies, a few kB of JavaScript.
@@ -44,6 +47,8 @@ Everything you log stays on your phone.
 - Settings: millilitres or fluid ounces, the default bottle size, light/dark/system theme,
   screen-awake toggle, language, and the data actions (export CSV, back up and restore JSON, clear
   everything)
+- Partner sharing: send today's entries, the last 24 hours or the whole log as one short code, and
+  merge the code your partner sends without duplicates
 - Works offline (service worker on the web), light and dark modes, screen stays awake while nursing
 
 > **Not medical advice.** Always follow guidance from your midwife, health visitor or doctor.

@@ -593,6 +593,20 @@ dialog select {
   background: var(--panel);
   font-weight: 400;
 }
+/* The share code: one long unbroken line, so it wraps inside the box. */
+.code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  word-break: break-all;
+}
+
+/* Every button in the two partner dialogs keeps the app's thumb-sized target. */
+#share-code .link,
+#import-code .link {
+  min-height: 2.75rem;
+}
+
 .notice {
   font-size: 0.9rem;
   color: var(--muted);

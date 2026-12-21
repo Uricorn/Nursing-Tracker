@@ -64,6 +64,8 @@ export interface Data {
   diapers: Diaper[];
   bottles: Bottle[];
   pumps: Pump[];
+  /** Ids deleted here, so a merge from the other phone does not bring them back. */
+  deleted?: string[];
 }
 
 export const MINUTE = 60_000;
@@ -403,6 +405,9 @@ export function parseStored(raw: string | null): Data {
   out.pumps = pumps
     .filter((p) => p.end !== null || p === keepPump)
     .sort((a, b) => a.start - b.start);
+
+  if (Array.isArray(parsed.deleted))
+    out.deleted = parsed.deleted.filter((entry): entry is string => typeof entry === "string");
 
   return out;
 }
