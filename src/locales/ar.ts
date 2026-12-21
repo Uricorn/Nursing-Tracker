@@ -46,6 +46,8 @@ export const ar: Record<string, string> = {
     "تحققوا من الأوقات: يجب أن تكون النهاية بعد البداية.",
   Save: "حفظ",
   Cancel: "إلغاء",
+  Skip: "تخطي",
+  "Pump cancelled.": "أُلغي الشفط.",
   Delete: "حذف",
   Tips: "نصائح",
   "Calm, practical notes for the first weeks.": "ملاحظات هادئة وعملية للأسابيع الأولى.",

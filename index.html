@@ -76,11 +76,15 @@
           <div class="orb-wrap">
             <button id="pump-orb" class="orb" type="button">Start pumping</button>
           </div>
+          <div class="actions center" id="pump-cancel-row" hidden>
+            <button id="pump-cancel" class="link" type="button">Cancel</button>
+          </div>
           <div class="amount-row" id="pump-amount" hidden>
             <label for="pump-ml">How much did you pump?</label>
             <input id="pump-ml" type="number" inputmode="decimal" min="0" step="10" />
             <span class="unit" id="pump-unit"></span>
             <button id="pump-save" class="soft" type="button">Save</button>
+            <button id="pump-skip" class="link" type="button">Skip</button>
           </div>
           <p class="small" id="last-pump">No pumps yet.</p>
         </section>

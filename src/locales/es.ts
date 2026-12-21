@@ -46,6 +46,8 @@ export const es: Record<string, string> = {
     "Revisa las horas: el fin debe ser posterior al inicio.",
   Save: "Guardar",
   Cancel: "Cancelar",
+  Skip: "Omitir",
+  "Pump cancelled.": "Extracción cancelada.",
   Delete: "Eliminar",
   Tips: "Consejos",
   "Calm, practical notes for the first weeks.":

@@ -612,6 +612,10 @@ dialog label {
   font-weight: 700;
   font-size: 0.95rem;
 }
+/* The buttons of a dialog need air above them, not to sit on the last chip row. */
+dialog .actions {
+  margin-top: 1rem;
+}
 dialog input,
 dialog textarea,
 dialog select {

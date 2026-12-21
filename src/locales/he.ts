@@ -45,6 +45,8 @@ export const he: Record<string, string> = {
     "בדקו את השעות: הסיום חייב להיות אחרי ההתחלה.",
   Save: "שמירה",
   Cancel: "ביטול",
+  Skip: "דילוג",
+  "Pump cancelled.": "השאיבה בוטלה.",
   Delete: "מחיקה",
   Tips: "טיפים",
   "Calm, practical notes for the first weeks.": "הערות רגועות ומעשיות לשבועות הראשונים.",
