@@ -70,7 +70,7 @@ available as an Android app
 
 ## Development
 
-Requires Node 22+.
+Requires Node 24+.
 
 ```sh
 npm ci
