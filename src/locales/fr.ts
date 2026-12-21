@@ -190,6 +190,14 @@ export const fr: Record<string, string> = {
   "That code could not be read.": "Impossible de lire ce code.",
   Add: "Ajouter",
   "Code copied.": "Code copié.",
+  Link: "Lien",
+  "Copy link": "Copier le lien",
+  "Link copied.": "Lien copié.",
+  "The link is too long to send. Share the code instead.":
+    "Le lien est trop long à envoyer. Partagez le code.",
+  "Your partner shared these entries. Add them if you want them in your log.":
+    "Votre partenaire a partagé ces entrées. Ajoutez-les à votre journal si vous le souhaitez.",
+  Pumps: "Tirages",
   "Select the code and copy it.": "Sélectionnez le code et copiez-le.",
   "Added 1 new entry.": "1 nouvelle entrée ajoutée.",
   "Added {count} new entries.": "{count} nouvelles entrées ajoutées.",

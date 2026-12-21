@@ -186,6 +186,14 @@ export const he: Record<string, string> = {
   "That code could not be read.": "לא הצלחנו לקרוא את הקוד.",
   Add: "הוספה",
   "Code copied.": "הקוד הועתק.",
+  Link: "קישור",
+  "Copy link": "העתקת קישור",
+  "Link copied.": "הקישור הועתק.",
+  "The link is too long to send. Share the code instead.":
+    "הקישור ארוך מדי לשליחה. שלחו את הקוד במקום.",
+  "Your partner shared these entries. Add them if you want them in your log.":
+    "בן או בת הזוג שיתפו את הרשומות האלה. אפשר להוסיף אותן ליומן.",
+  Pumps: "שאיבות",
   "Select the code and copy it.": "סמנו את הקוד והעתיקו אותו.",
   "Added 1 new entry.": "נוספה רשומה חדשה.",
   "Added {count} new entries.": "נוספו {count} רשומות חדשות.",

@@ -475,8 +475,15 @@
         <label
           >Code <textarea id="share-text" class="code" dir="ltr" rows="4" readonly></textarea>
         </label>
+        <label id="share-link-row"
+          >Link <input id="share-link" class="code" dir="ltr" readonly />
+        </label>
+        <p id="share-link-note" class="small" hidden>
+          The link is too long to send. Share the code instead.
+        </p>
         <div class="actions wrap">
           <button id="share-copy" class="soft" type="button">Copy</button>
+          <button id="share-link-copy" class="soft" type="button">Copy link</button>
           <button id="share-send" class="soft" type="button">Send</button>
           <button id="share-close" class="link" type="button">Close</button>
         </div>
@@ -485,10 +492,11 @@
       <dialog id="import-code" aria-labelledby="import-title">
         <form id="import-form">
           <h2 id="import-title">Add from partner</h2>
-          <p class="small">
+          <p id="import-help" class="small">
             Paste the code your partner sent. Entries you already have are skipped.
           </p>
-          <label
+          <p id="import-preview" class="small" hidden></p>
+          <label id="import-text-row"
             >Code
             <textarea id="import-text" class="code" dir="ltr" rows="4"></textarea>
           </label>

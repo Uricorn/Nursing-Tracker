@@ -187,6 +187,14 @@ export const ar: Record<string, string> = {
   "That code could not be read.": "تعذّرت قراءة هذا الرمز.",
   Add: "إضافة",
   "Code copied.": "تم نسخ الرمز.",
+  Link: "رابط",
+  "Copy link": "نسخ الرابط",
+  "Link copied.": "تم نسخ الرابط.",
+  "The link is too long to send. Share the code instead.":
+    "الرابط أطول من أن يُرسل. أرسل الرمز بدلاً منه.",
+  "Your partner shared these entries. Add them if you want them in your log.":
+    "شارك شريكك هذه السجلات. أضفها إلى سجلك إن أردت.",
+  Pumps: "الشفطات",
   "Select the code and copy it.": "حدّدوا الرمز وانسخوه.",
   "Added 1 new entry.": "أُضيف سجل جديد واحد.",
   "Added {count} new entries.": "أُضيفت {count} سجلات جديدة.",

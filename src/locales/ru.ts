@@ -188,6 +188,14 @@ export const ru: Record<string, string> = {
   "That code could not be read.": "Не удалось прочитать этот код.",
   Add: "Добавить",
   "Code copied.": "Код скопирован.",
+  Link: "Ссылка",
+  "Copy link": "Скопировать ссылку",
+  "Link copied.": "Ссылка скопирована.",
+  "The link is too long to send. Share the code instead.":
+    "Ссылка слишком длинная для отправки. Отправьте код.",
+  "Your partner shared these entries. Add them if you want them in your log.":
+    "Партнёр поделился этими записями. Добавьте их в свой журнал, если хотите.",
+  Pumps: "Сцеживания",
   "Select the code and copy it.": "Выделите код и скопируйте его.",
   "Added 1 new entry.": "Добавлена 1 новая запись.",
   "Added {count} new entries.": "Добавлено новых записей: {count}.",

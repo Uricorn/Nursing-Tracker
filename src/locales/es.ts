@@ -189,6 +189,14 @@ export const es: Record<string, string> = {
   "That code could not be read.": "No se pudo leer ese código.",
   Add: "Añadir",
   "Code copied.": "Código copiado.",
+  Link: "Enlace",
+  "Copy link": "Copiar enlace",
+  "Link copied.": "Enlace copiado.",
+  "The link is too long to send. Share the code instead.":
+    "El enlace es demasiado largo para enviarlo. Comparte el código.",
+  "Your partner shared these entries. Add them if you want them in your log.":
+    "Tu pareja compartió estos registros. Añádelos a tu registro si quieres.",
+  Pumps: "Extracciones",
   "Select the code and copy it.": "Selecciona el código y cópialo.",
   "Added 1 new entry.": "Se añadió 1 registro nuevo.",
   "Added {count} new entries.": "Se añadieron {count} registros nuevos.",

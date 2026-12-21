@@ -107,6 +107,9 @@ export function backupJson(data: Data): string {
 
 export const CODE_HEAD = "NT1:";
 
+/** Past this a link gets cut by some chat and mail apps, so the code is sent instead. */
+export const LINK_LIMIT = 2000;
+
 const SIDES: Side[] = ["left", "right"];
 const PUMP_SIDES: PumpSide[] = ["left", "right", "both"];
 const DIAPER_KINDS: DiaperKind[] = ["wet", "dirty", "both"];
@@ -251,6 +254,21 @@ export function decodeCode(raw: string): Incoming | null {
   const deleted = (Array.isArray(payload.x) ? payload.x : []).filter((v): v is string => id(v));
 
   return { feeds, diapers, bottles, pumps, deleted };
+}
+
+/**
+ * A link that opens the app with the code after the #, so the code stays in the
+ * message and never reaches a server. Null when it is longer than a chat app keeps.
+ */
+export function shareLink(code: string, base: string): string | null {
+  const link = `${base.split("#")[0]}#import=${code}`;
+  return link.length <= LINK_LIMIT ? link : null;
+}
+
+/** The code a link carries, or null when the link has none. */
+export function codeFromHash(hash: string): string | null {
+  const code = new URLSearchParams(hash.replace(/^#/, "")).get("import");
+  return code ? code : null;
 }
 
 /**
