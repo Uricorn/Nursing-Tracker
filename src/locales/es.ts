@@ -131,6 +131,10 @@ export const es: Record<string, string> = {
   System: "Sistema",
   Light: "Claro",
   Dark: "Oscuro",
+  Time: "Hora",
+  "12-hour": "12 horas",
+  "24-hour": "24 horas",
+  "Used for the times in your log.": "Se usa para las horas del registro.",
   "Keep the screen awake while nursing": "Mantener la pantalla encendida al dar el pecho",
   "Your data": "Tus datos",
   "Everything stays on this device. Back up before you change phone.":

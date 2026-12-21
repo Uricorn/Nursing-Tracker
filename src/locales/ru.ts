@@ -129,6 +129,10 @@ export const ru: Record<string, string> = {
   System: "Как в системе",
   Light: "Светлое",
   Dark: "Тёмное",
+  Time: "Время",
+  "12-hour": "12 часов",
+  "24-hour": "24 часа",
+  "Used for the times in your log.": "Так показывается время в журнале.",
   "Keep the screen awake while nursing": "Не гасить экран во время кормления",
   "Your data": "Ваши данные",
   "Everything stays on this device. Back up before you change phone.":

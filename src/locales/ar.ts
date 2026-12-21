@@ -129,6 +129,10 @@ export const ar: Record<string, string> = {
   System: "حسب النظام",
   Light: "فاتح",
   Dark: "داكن",
+  Time: "عرض الوقت",
+  "12-hour": "12 ساعة",
+  "24-hour": "24 ساعة",
+  "Used for the times in your log.": "يُستخدم لأوقات السجل.",
   "Keep the screen awake while nursing": "إبقاء الشاشة مضاءة أثناء الرضاعة",
   "Your data": "بياناتكم",
   "Everything stays on this device. Back up before you change phone.":

@@ -397,17 +397,37 @@ body[data-state="nursing"] .orb-wrap {
   accent-color: var(--accent);
 }
 /* A native select paints its own white field and arrow, which left the light
-   text of the dark theme invisible on it. Give the field the app's colors. */
+   text of the dark theme invisible on it. Draw the field and the arrow with the
+   app's own colours, so no browser substitutes its own. */
+.lang {
+  position: relative;
+}
 .lang select {
   display: block;
   width: 100%;
-  padding: 0.55rem 0.7rem;
+  padding-block: 0.55rem;
+  padding-inline: 0.7rem 2.2rem;
   border-radius: 0.7rem;
   border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
-  background: var(--bg-idle);
+  background-color: var(--panel);
   color: var(--ink);
   font-weight: 600;
+  appearance: none;
   color-scheme: light;
+}
+/* The arrow: two borders turned 45deg, so it takes the theme's muted colour. */
+.lang::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: 1rem;
+  top: 50%;
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-top: -0.35rem;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(45deg);
+  pointer-events: none;
 }
 .lang select option {
   background: var(--bg-idle);

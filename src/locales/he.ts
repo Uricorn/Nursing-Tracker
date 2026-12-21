@@ -128,6 +128,10 @@ export const he: Record<string, string> = {
   System: "לפי המערכת",
   Light: "בהיר",
   Dark: "כהה",
+  Time: "תצוגת שעה",
+  "12-hour": "12 שעות",
+  "24-hour": "24 שעות",
+  "Used for the times in your log.": "משמש לשעות שמופיעות ביומן.",
   "Keep the screen awake while nursing": "להשאיר את המסך דלוק בזמן הנקה",
   "Your data": "הנתונים שלכם",
   "Everything stays on this device. Back up before you change phone.":

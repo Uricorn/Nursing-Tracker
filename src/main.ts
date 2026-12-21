@@ -44,7 +44,14 @@ import {
   type PumpSide,
   type Side,
 } from "./logic";
-import { applyTheme, loadSettings, saveSettings, type Settings, type Theme } from "./settings";
+import {
+  applyTheme,
+  loadSettings,
+  saveSettings,
+  type Clock,
+  type Settings,
+  type Theme,
+} from "./settings";
 
 const KEY = "nursing-tracker:v1";
 /** Ignore taps this soon after the last one (double taps). */
@@ -168,7 +175,12 @@ function forget(id: string): void {
 }
 
 const time = (ms: number): string =>
-  new Date(ms).toLocaleTimeString(getLocale(), { hour: "2-digit", minute: "2-digit" });
+  new Date(ms).toLocaleTimeString(getLocale(), {
+    hour: "2-digit",
+    minute: "2-digit",
+    // "system" keeps the device's own format; the others force one.
+    ...(settings.clock === "system" ? {} : { hour12: settings.clock === "12" }),
+  });
 
 const dayKey = (ms: number): string => {
   const d = new Date(ms);
@@ -485,6 +497,9 @@ function renderSettings(): void {
     .forEach((b) =>
       b.setAttribute("aria-pressed", String(b.dataset.themeChoice === settings.theme)),
     );
+  document
+    .querySelectorAll<HTMLButtonElement>("[data-clock]")
+    .forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.clock === settings.clock)));
   keepAwake.checked = settings.keepAwake;
   amountUnit.textContent = settings.units;
   defaultBottleUnit.textContent = settings.units;
@@ -1162,6 +1177,16 @@ document.querySelectorAll<HTMLButtonElement>("[data-theme-choice]").forEach((but
     saveSettings(settings);
     applyTheme(theme);
     renderSettings();
+  }),
+);
+
+document.querySelectorAll<HTMLButtonElement>("[data-clock]").forEach((button) =>
+  button.addEventListener("click", () => {
+    const clock = (button.dataset.clock as Clock | undefined) ?? "system";
+    if (clock === settings.clock) return;
+    settings = { ...settings, clock };
+    saveSettings(settings);
+    renderAll();
   }),
 );
 

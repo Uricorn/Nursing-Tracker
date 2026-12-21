@@ -2,6 +2,8 @@
 import type { Units } from "./logic";
 
 export type Theme = "system" | "light" | "dark";
+/** How clock times are written: the device's own format, or a fixed one. */
+export type Clock = "system" | "12" | "24";
 
 export interface Settings {
   units: Units;
@@ -10,6 +12,8 @@ export interface Settings {
   keepAwake: boolean;
   /** Amount in ml pre-filled on the Bottle tab, so one tap logs it. */
   bottleMl: number;
+  /** 12-hour times with AM/PM, 24-hour times, or whatever the device uses. */
+  clock: Clock;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -17,12 +21,14 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: "system",
   keepAwake: true,
   bottleMl: 120,
+  clock: "system",
 };
 
 const KEY = "nursing-tracker:settings:v1";
 
 const isUnits = (v: unknown): v is Units => v === "ml" || v === "oz";
 const isTheme = (v: unknown): v is Theme => v === "system" || v === "light" || v === "dark";
+const isClock = (v: unknown): v is Clock => v === "system" || v === "12" || v === "24";
 /** A bottle size that makes sense: whole ml, from 10 ml to 3 l (the same ceiling as an amount). */
 const isBottleMl = (v: unknown): v is number =>
   typeof v === "number" && Number.isFinite(v) && v >= 10 && v <= 3000;
@@ -43,6 +49,7 @@ export function parseSettings(raw: string | null): Settings {
     theme: isTheme(rec.theme) ? rec.theme : DEFAULT_SETTINGS.theme,
     keepAwake: typeof rec.keepAwake === "boolean" ? rec.keepAwake : DEFAULT_SETTINGS.keepAwake,
     bottleMl: isBottleMl(rec.bottleMl) ? Math.round(rec.bottleMl) : DEFAULT_SETTINGS.bottleMl,
+    clock: isClock(rec.clock) ? rec.clock : DEFAULT_SETTINGS.clock,
   };
 }
 

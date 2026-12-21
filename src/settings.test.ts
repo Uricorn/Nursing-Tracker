@@ -9,14 +9,15 @@ describe("stored settings", () => {
   });
 
   it("keeps the choices that were saved", () => {
-    expect(parseSettings('{"units":"oz","theme":"dark","keepAwake":false,"bottleMl":150}')).toEqual(
-      {
-        units: "oz",
-        theme: "dark",
-        keepAwake: false,
-        bottleMl: 150,
-      },
-    );
+    expect(
+      parseSettings('{"units":"oz","theme":"dark","keepAwake":false,"bottleMl":150,"clock":"24"}'),
+    ).toEqual({
+      units: "oz",
+      theme: "dark",
+      keepAwake: false,
+      bottleMl: 150,
+      clock: "24",
+    });
   });
 
   it("keeps a sensible default bottle size, and rounds it", () => {
