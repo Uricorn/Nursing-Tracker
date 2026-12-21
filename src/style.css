@@ -8,9 +8,16 @@
   --muted: #6a6180;
   --orb-ink: #fff;
   --panel: rgba(255, 255, 255, 0.65);
-  --accent: #8b6fc9;
-  --orb-a: #b9a3ee;
-  --orb-b: #8b6fc9;
+  /* A palette sets the ink and the dark versions; the theme picks one. */
+  --accent-ink: #8b6fc9;
+  --orb-a-ink: #b9a3ee;
+  --orb-b-ink: #8b6fc9;
+  --accent-dark: #b9a3ee;
+  --orb-a-dark: #a68ce0;
+  --orb-b-dark: #6a53ad;
+  --accent: var(--accent-ink);
+  --orb-a: var(--orb-a-ink);
+  --orb-b: var(--orb-b-ink);
   font-family: ui-rounded, "Nunito", "Quicksand", "Segoe UI", system-ui, sans-serif;
 }
 /* The device preference, unless the parent chose light in Settings. */
@@ -23,9 +30,9 @@
     --ink: #f1ecfa;
     --muted: #b3aac8;
     --panel: rgba(255, 255, 255, 0.08);
-    --accent: #b9a3ee;
-    --orb-a: #a68ce0;
-    --orb-b: #6a53ad;
+    --accent: var(--accent-dark);
+    --orb-a: var(--orb-a-dark);
+    --orb-b: var(--orb-b-dark);
   }
 }
 /* An explicit choice in Settings wins over the device preference. */
@@ -37,9 +44,36 @@
   --ink: #f1ecfa;
   --muted: #b3aac8;
   --panel: rgba(255, 255, 255, 0.08);
-  --accent: #b9a3ee;
-  --orb-a: #a68ce0;
-  --orb-b: #6a53ad;
+  --accent: var(--accent-dark);
+  --orb-a: var(--orb-a-dark);
+  --orb-b: var(--orb-b-dark);
+}
+/* ---------- colour palettes ----------
+   Lavender is the default in :root; these only replace the tokens, so the
+   theme above still decides between the light and the dark version. */
+:root[data-palette="mint"] {
+  --accent-ink: #2f8f6a;
+  --orb-a-ink: #86d3b6;
+  --orb-b-ink: #2f8f6a;
+  --accent-dark: #7fd8b4;
+  --orb-a-dark: #6cc9a6;
+  --orb-b-dark: #2f7a5c;
+}
+:root[data-palette="rose"] {
+  --accent-ink: #b8517a;
+  --orb-a-ink: #f0a9c0;
+  --orb-b-ink: #b8517a;
+  --accent-dark: #f0a9c0;
+  --orb-a-dark: #e79bb6;
+  --orb-b-dark: #8f4761;
+}
+:root[data-palette="ocean"] {
+  --accent-ink: #3f7fbf;
+  --orb-a-ink: #93c4ea;
+  --orb-b-ink: #3f7fbf;
+  --accent-dark: #93c4ea;
+  --orb-a-dark: #86b8e0;
+  --orb-b-dark: #35618f;
 }
 * {
   box-sizing: border-box;
@@ -252,6 +286,54 @@ body[data-state="nursing"] .orb-wrap {
 .segmented button[aria-pressed="true"] {
   background: color-mix(in srgb, var(--accent) 16%, transparent);
   color: var(--accent);
+}
+
+/* ---------- colour picker ---------- */
+.palette {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 0 auto 0.9rem;
+}
+.palette button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding-block: 0.4rem;
+  padding-inline: 0.6rem 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+  border-radius: 999px;
+  background: none;
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+.palette button[aria-pressed="true"] {
+  border-color: var(--swatch);
+  background: color-mix(in srgb, var(--swatch) 14%, transparent);
+  color: var(--ink);
+}
+.palette .swatch {
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 50%;
+  background: var(--swatch);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 15%, transparent);
+}
+/* A swatch keeps its own colour, whatever the theme or the chosen palette. */
+.palette [data-palette-choice="lavender"] {
+  --swatch: #8b6fc9;
+}
+.palette [data-palette-choice="mint"] {
+  --swatch: #2f8f6a;
+}
+.palette [data-palette-choice="rose"] {
+  --swatch: #b8517a;
+}
+.palette [data-palette-choice="ocean"] {
+  --swatch: #3f7fbf;
 }
 
 /* ---------- bottle and pump ---------- */

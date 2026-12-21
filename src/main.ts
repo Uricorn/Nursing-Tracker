@@ -45,10 +45,12 @@ import {
   type Side,
 } from "./logic";
 import {
+  applyPalette,
   applyTheme,
   loadSettings,
   saveSettings,
   type Clock,
+  type Palette,
   type Settings,
   type Theme,
 } from "./settings";
@@ -500,6 +502,11 @@ function renderSettings(): void {
   document
     .querySelectorAll<HTMLButtonElement>("[data-clock]")
     .forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.clock === settings.clock)));
+  document
+    .querySelectorAll<HTMLButtonElement>("[data-palette-choice]")
+    .forEach((b) =>
+      b.setAttribute("aria-pressed", String(b.dataset.paletteChoice === settings.palette)),
+    );
   keepAwake.checked = settings.keepAwake;
   amountUnit.textContent = settings.units;
   defaultBottleUnit.textContent = settings.units;
@@ -1180,6 +1187,17 @@ document.querySelectorAll<HTMLButtonElement>("[data-theme-choice]").forEach((but
   }),
 );
 
+document.querySelectorAll<HTMLButtonElement>("[data-palette-choice]").forEach((button) =>
+  button.addEventListener("click", () => {
+    const palette = (button.dataset.paletteChoice as Palette | undefined) ?? "lavender";
+    if (palette === settings.palette) return;
+    settings = { ...settings, palette };
+    saveSettings(settings);
+    applyPalette(palette);
+    renderSettings();
+  }),
+);
+
 document.querySelectorAll<HTMLButtonElement>("[data-clock]").forEach((button) =>
   button.addEventListener("click", () => {
     const clock = (button.dataset.clock as Clock | undefined) ?? "system";
@@ -1212,6 +1230,7 @@ document.addEventListener("langchange", () => renderAll());
 
 bottleAmount.value = amountToInput(settings.bottleMl, settings.units);
 applyTheme(settings.theme);
+applyPalette(settings.palette);
 initViews();
 initI18n();
 renderAll();
