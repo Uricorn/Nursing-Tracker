@@ -35,16 +35,42 @@ export interface Diaper {
   kind: DiaperKind;
 }
 
+export type BottleKind = "formula" | "expressed";
+
+/** A bottle feed: what was in it, and how much. Amounts are always stored in ml. */
+export interface Bottle {
+  id: string;
+  /** Epoch ms when the bottle was given. */
+  at: number;
+  /** Amount in ml. */
+  ml: number;
+  kind: BottleKind;
+}
+
+export type PumpSide = "left" | "right" | "both";
+
+/** A pumping session, running while `end` is null. */
+export interface Pump {
+  id: string;
+  start: number;
+  end: number | null;
+  side: PumpSide;
+  /** Amount pumped, in ml, once the parent wrote it down. */
+  ml: number | null;
+}
+
 export interface Data {
   feeds: Feed[];
   diapers: Diaper[];
+  bottles: Bottle[];
+  pumps: Pump[];
 }
 
 export const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;
 export const DAY = 24 * HOUR;
 
-export const emptyData = (): Data => ({ feeds: [], diapers: [] });
+export const emptyData = (): Data => ({ feeds: [], diapers: [], bottles: [], pumps: [] });
 
 export const other = (side: Side): Side => (side === "left" ? "right" : "left");
 
@@ -109,11 +135,41 @@ export function suggestSide(list: Feed[]): Side {
   return last ? other(last.side) : "left";
 }
 
-/** ms since the last feed ended. Null while nursing, or before the first feed. */
-export function sinceLastFeed(list: Feed[], now: number): number | null {
-  if (activeFeed(list)) return null;
-  const last = lastFinishedFeed(list);
-  return last && last.end !== null ? msSince(last.end, now) : null;
+export const sortBottles = (list: Bottle[]): Bottle[] => [...list].sort((a, b) => a.at - b.at);
+
+export const lastBottle = (list: Bottle[]): Bottle | undefined => sortBottles(list).at(-1);
+
+export function startPump(now: number, side: PumpSide): Pump {
+  return { id: crypto.randomUUID(), start: now, end: null, side, ml: null };
+}
+
+/** Finish a pump. Never mutates, and never shortens one that already ended. */
+export function stopPump(pump: Pump, now: number): Pump {
+  if (pump.end !== null) return pump;
+  return { ...pump, end: Math.max(now, pump.start) };
+}
+
+/** Length of a pump, including one that is still running. */
+export const pumpMs = (pump: Pump, now: number): number => msSince(pump.start, pump.end ?? now);
+
+export const activePump = (list: Pump[]): Pump | undefined => list.find((p) => p.end === null);
+
+export const finishedPumps = (list: Pump[]): Pump[] =>
+  [...list].sort((a, b) => a.start - b.start).filter((p) => p.end !== null);
+
+export const lastFinishedPump = (list: Pump[]): Pump | undefined => finishedPumps(list).at(-1);
+
+/**
+ * ms since the last feed ended. A bottle counts as a feed, so a mixed-fed baby
+ * reads correctly. Null while nursing, or before the first feed.
+ */
+export function sinceLastFeed(data: Data, now: number): number | null {
+  if (activeFeed(data.feeds)) return null;
+  const last = lastFinishedFeed(data.feeds);
+  const bottle = lastBottle(data.bottles);
+  const ends = [last?.end ?? null, bottle?.at ?? null].filter((v): v is number => v !== null);
+  if (ends.length === 0) return null;
+  return msSince(Math.max(...ends), now);
 }
 
 export interface DayStats {
@@ -129,6 +185,14 @@ export interface DayStats {
   diapers: number;
   wet: number;
   dirty: number;
+  /** Bottle feeds in the window. */
+  bottles: number;
+  /** Total bottle amount in the window, in ml. */
+  bottleMl: number;
+  /** Pump sessions in the window. */
+  pumps: number;
+  /** Total pumped amount in the window, in ml. */
+  pumpMl: number;
 }
 
 /** What the "Today" tab shows: the last 24 hours by default. */
@@ -141,13 +205,17 @@ export function dayStats(data: Data, now: number, windowMs = DAY): DayStats {
     ? Math.round(completed.reduce((a, b) => a + b, 0) / completed.length)
     : null;
 
+  // Bottles count as feeds for the gap between feeds, so a bottle-fed baby reads correctly.
+  const bottles = data.bottles.filter((b) => b.at >= since && b.at <= now);
+  const starts = [...recent.map((f) => f.start), ...bottles.map((b) => b.at)].sort((a, b) => a - b);
   let longestGapMs: number | null = null;
-  for (let i = 1; i < recent.length; i++) {
-    const gap = recent[i].start - recent[i - 1].start;
+  for (let i = 1; i < starts.length; i++) {
+    const gap = starts[i] - starts[i - 1];
     if (longestGapMs === null || gap > longestGapMs) longestGapMs = gap;
   }
 
   const diapers = data.diapers.filter((d) => d.at >= since && d.at <= now);
+  const pumps = data.pumps.filter((p) => p.start >= since && p.start <= now);
   return {
     feeds: recent.length,
     nursingMs,
@@ -156,6 +224,10 @@ export function dayStats(data: Data, now: number, windowMs = DAY): DayStats {
     diapers: diapers.length,
     wet: diapers.filter((d) => d.kind !== "dirty").length,
     dirty: diapers.filter((d) => d.kind !== "wet").length,
+    bottles: bottles.length,
+    bottleMl: bottles.reduce((sum, b) => sum + b.ml, 0),
+    pumps: pumps.length,
+    pumpMl: pumps.reduce((sum, p) => sum + (p.ml ?? 0), 0),
   };
 }
 
@@ -176,6 +248,34 @@ export function formatSpan(ms: number): string {
   return h > 0 ? `${h}h ${String(m).padStart(2, "0")}m` : `${m}m`;
 }
 
+export type Units = "ml" | "oz";
+
+export const ML_PER_OZ = 29.5735;
+
+/** "120 ml" or "4.1 oz". Rounded: nobody reads a third decimal at 3 a.m. */
+export function formatAmount(ml: number, units: Units): string {
+  if (units === "ml") return `${Math.round(ml)} ml`;
+  // One decimal, but "4 oz" rather than "4.0 oz".
+  return `${Number((ml / ML_PER_OZ).toFixed(1))} oz`;
+}
+
+/** The stored ml as the text an amount input should show, in the current unit. */
+export const amountToInput = (ml: number | null, units: Units): string =>
+  ml === null ? "" : units === "oz" ? (ml / ML_PER_OZ).toFixed(1) : String(Math.round(ml));
+
+/**
+ * What the parent typed, in the current unit, as ml. Null when it is not a
+ * plausible amount for a baby (or a pump), so a typo cannot be saved.
+ */
+export function amountToMl(value: string, units: Units): number | null {
+  const text = value.trim().replace(",", ".");
+  if (!text) return null;
+  const n = Number(text);
+  const max = units === "oz" ? 100 : 3000;
+  if (!Number.isFinite(n) || n < 0 || n > max) return null;
+  return Math.round(units === "oz" ? n * ML_PER_OZ : n);
+}
+
 /**
  * Rewrite a finished feed's times (the editor), keeping the left/right split in
  * proportion to the new length.
@@ -190,6 +290,8 @@ export function retimeFeed(feed: Feed, start: number, end: number): Feed {
 const isTime = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
 const isSide = (s: unknown): s is Side => s === "left" || s === "right";
 const isKind = (k: unknown): k is DiaperKind => k === "wet" || k === "dirty" || k === "both";
+const isBottleKind = (k: unknown): k is BottleKind => k === "formula" || k === "expressed";
+const isPumpSide = (s: unknown): s is PumpSide => s === "left" || s === "right" || s === "both";
 const isRec = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
 
 /**
@@ -235,6 +337,39 @@ export function parseStored(raw: string | null): Data {
     out.diapers.push({ id: item.id, at: item.at, kind: item.kind });
   }
   out.diapers.sort((a, b) => a.at - b.at);
+
+  for (const item of Array.isArray(parsed.bottles) ? parsed.bottles : []) {
+    if (!isRec(item)) continue;
+    if (typeof item.id !== "string" || !isTime(item.at) || !isTime(item.ml)) continue;
+    if (!isBottleKind(item.kind)) continue;
+    out.bottles.push({
+      id: item.id,
+      at: item.at,
+      ml: Math.max(0, Math.round(item.ml)),
+      kind: item.kind,
+    });
+  }
+  out.bottles.sort((a, b) => a.at - b.at);
+
+  const pumps: Pump[] = [];
+  for (const item of Array.isArray(parsed.pumps) ? parsed.pumps : []) {
+    if (!isRec(item)) continue;
+    if (typeof item.id !== "string" || !isTime(item.start) || !isPumpSide(item.side)) continue;
+    const end = isTime(item.end) && item.end >= item.start ? item.end : null;
+    pumps.push({
+      id: item.id,
+      start: item.start,
+      end,
+      side: item.side,
+      ml: isTime(item.ml) ? Math.max(0, Math.round(item.ml)) : null,
+    });
+  }
+  // Like a feed: a broken write cannot strand the pump timer.
+  const runningPumps = pumps.filter((p) => p.end === null).sort((a, b) => a.start - b.start);
+  const keepPump = runningPumps.at(-1);
+  out.pumps = pumps
+    .filter((p) => p.end !== null || p === keepPump)
+    .sort((a, b) => a.start - b.start);
 
   return out;
 }

@@ -1,6 +1,6 @@
 /** Bottom tab navigation between Feed / Today / Log / Tips. */
 
-const views = ["feed", "today", "log", "tips"] as const;
+const views = ["feed", "today", "log", "tips", "settings"] as const;
 export type View = (typeof views)[number];
 
 export function showView(name: View): void {

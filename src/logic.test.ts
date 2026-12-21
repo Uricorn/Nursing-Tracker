@@ -4,23 +4,36 @@ import {
   HOUR,
   MINUTE,
   activeFeed,
+  activePump,
+  amountToInput,
+  amountToMl,
   dayStats,
   emptyData,
   feedMs,
+  formatAmount,
   formatDuration,
   formatSpan,
+  lastFinishedPump,
   other,
   parseStored,
+  pumpMs,
   retimeFeed,
   sideMs,
   sinceLastFeed,
   startFeed,
+  startPump,
   stopFeed,
+  stopPump,
   suggestSide,
   switchSide,
+  type Bottle,
+  type BottleKind,
+  type Data,
   type Diaper,
   type DiaperKind,
   type Feed,
+  type Pump,
+  type PumpSide,
   type Side,
 } from "./logic";
 
@@ -38,6 +51,24 @@ const feed = (start: number, minutes: number, side: Side = "left"): Feed => ({
 });
 
 const diaper = (at: number, kind: DiaperKind): Diaper => ({ id: `d${at}${kind}`, at, kind });
+
+const bottle = (at: number, ml: number, kind: BottleKind = "formula"): Bottle => ({
+  id: `b${at}`,
+  at,
+  ml,
+  kind,
+});
+
+const pump = (start: number, minutes: number, side: PumpSide = "both"): Pump => ({
+  id: `p${start}`,
+  start,
+  end: start + minutes * MINUTE,
+  side,
+  ml: null,
+});
+
+/** A full data set: feeds and diapers only, unless the test adds more. */
+const dataWith = (part: Partial<Data> = {}): Data => ({ ...emptyData(), ...part });
 
 describe("a nursing session", () => {
   it("starts running on the chosen side with nothing banked", () => {
@@ -114,26 +145,38 @@ describe("which side comes next", () => {
 
 describe("time since the last feed", () => {
   it("is null before the first feed and while nursing", () => {
-    expect(sinceLastFeed([], T0)).toBeNull();
-    expect(sinceLastFeed([startFeed(T0, "left")], T0 + MINUTE)).toBeNull();
+    expect(sinceLastFeed(dataWith(), T0)).toBeNull();
+    expect(sinceLastFeed(dataWith({ feeds: [startFeed(T0, "left")] }), T0 + MINUTE)).toBeNull();
   });
 
   it("counts from the end of the last finished feed", () => {
-    const list = [feed(T0 - 3 * HOUR, 20), feed(T0 - HOUR, 15)];
-    expect(sinceLastFeed(list, T0)).toBe(HOUR - 15 * MINUTE);
+    const feeds = [feed(T0 - 3 * HOUR, 20), feed(T0 - HOUR, 15)];
+    expect(sinceLastFeed(dataWith({ feeds }), T0)).toBe(HOUR - 15 * MINUTE);
+  });
+
+  it("counts a bottle as a feed, so a bottle-fed baby reads correctly", () => {
+    const feeds = [feed(T0 - 3 * HOUR, 20)];
+    const bottles = [bottle(T0 - 30 * MINUTE, 90)];
+    expect(sinceLastFeed(dataWith({ feeds, bottles }), T0)).toBe(30 * MINUTE);
+  });
+
+  it("takes the latest of a feed and a bottle", () => {
+    const feeds = [feed(T0 - 20 * MINUTE, 15)];
+    const bottles = [bottle(T0 - 2 * HOUR, 90)];
+    expect(sinceLastFeed(dataWith({ feeds, bottles }), T0)).toBe(5 * MINUTE);
   });
 });
 
 describe("the last 24 hours", () => {
   const now = T0;
-  const data = {
+  const data = dataWith({
     feeds: [feed(now - 2 * HOUR, 20), feed(now - 1 * HOUR, 10, "right")],
     diapers: [
       diaper(now - DAY - HOUR, "dirty"), // outside the window
       diaper(now - 90 * MINUTE, "wet"),
       diaper(now - 30 * MINUTE, "both"),
     ],
-  };
+  });
 
   it("counts feeds, nursing time and the average feed", () => {
     const s = dayStats(data, now);
@@ -158,10 +201,38 @@ describe("the last 24 hours", () => {
 
   it("includes the feed still running, and ignores anything older than the window", () => {
     const running = startFeed(now - 5 * MINUTE, "left");
-    const s = dayStats({ feeds: [feed(now - DAY - MINUTE, 30), running], diapers: [] }, now);
+    const s = dayStats(dataWith({ feeds: [feed(now - DAY - MINUTE, 30), running] }), now);
     expect(s.feeds).toBe(1);
     expect(s.nursingMs).toBe(5 * MINUTE);
     expect(s.avgMs).toBeNull();
+  });
+
+  it("counts bottles and the amount they added up to", () => {
+    const s = dayStats(
+      dataWith({
+        bottles: [bottle(now - 3 * HOUR, 90), bottle(now - 40 * MINUTE, 120, "expressed")],
+      }),
+      now,
+    );
+    expect(s.bottles).toBe(2);
+    expect(s.bottleMl).toBe(210);
+  });
+
+  it("counts pumps and what they produced, ignoring the ones without an amount", () => {
+    const s = dayStats(
+      dataWith({ pumps: [{ ...pump(now - 2 * HOUR, 15), ml: 80 }, pump(now - HOUR, 12)] }),
+      now,
+    );
+    expect(s.pumps).toBe(2);
+    expect(s.pumpMl).toBe(80);
+  });
+
+  it("measures the gap across bottles and nursing feeds together", () => {
+    const s = dayStats(
+      dataWith({ feeds: [feed(now - 2 * HOUR, 20)], bottles: [bottle(now - HOUR, 60)] }),
+      now,
+    );
+    expect(s.longestGapMs).toBe(HOUR);
   });
 });
 
@@ -197,6 +268,65 @@ describe("editing a feed's times", () => {
   });
 });
 
+describe("a pumping session", () => {
+  it("starts running with no amount", () => {
+    const p = startPump(T0, "both");
+    expect(p.end).toBeNull();
+    expect(p.side).toBe("both");
+    expect(p.ml).toBeNull();
+    expect(pumpMs(p, T0 + 5 * MINUTE)).toBe(5 * MINUTE);
+  });
+
+  it("keeps its length when it stops, and does not change afterwards", () => {
+    const done = stopPump(startPump(T0, "left"), T0 + 12 * MINUTE);
+    expect(done.end).toBe(T0 + 12 * MINUTE);
+    expect(pumpMs(done, T0 + 99 * MINUTE)).toBe(12 * MINUTE);
+    expect(stopPump(done, T0 + 99 * MINUTE)).toEqual(done);
+  });
+
+  it("never produces negative time when the clock goes backwards", () => {
+    expect(stopPump(startPump(T0, "left"), T0 - MINUTE).end).toBe(T0);
+  });
+
+  it("finds the running pump and the last finished one", () => {
+    const running = startPump(T0, "right");
+    const list = [pump(T0 - 2 * HOUR, 10), pump(T0 - HOUR, 8), running];
+    expect(activePump(list)).toBe(running);
+    expect(lastFinishedPump(list)?.start).toBe(T0 - HOUR);
+    expect(activePump([pump(T0 - HOUR, 8)])).toBeUndefined();
+  });
+});
+
+describe("amounts", () => {
+  it("shows ml as ml, and as ounces when that is the unit", () => {
+    expect(formatAmount(120, "ml")).toBe("120 ml");
+    expect(formatAmount(0, "ml")).toBe("0 ml");
+    expect(formatAmount(120, "oz")).toBe("4.1 oz");
+    expect(formatAmount(0, "oz")).toBe("0 oz");
+  });
+
+  it("reads what the parent typed in the current unit", () => {
+    expect(amountToMl("120", "ml")).toBe(120);
+    expect(amountToMl(" 90 ", "ml")).toBe(90);
+    expect(amountToMl("4", "oz")).toBe(118);
+    expect(amountToMl("4,5", "oz")).toBe(133);
+  });
+
+  it("rejects nonsense and amounts no baby would take", () => {
+    expect(amountToMl("", "ml")).toBeNull();
+    expect(amountToMl("abc", "ml")).toBeNull();
+    expect(amountToMl("-10", "ml")).toBeNull();
+    expect(amountToMl("5000", "ml")).toBeNull();
+    expect(amountToMl("200", "oz")).toBeNull();
+  });
+
+  it("fills an amount input from the stored ml", () => {
+    expect(amountToInput(120, "ml")).toBe("120");
+    expect(amountToInput(null, "ml")).toBe("");
+    expect(amountToInput(120, "oz")).toBe("4.1");
+  });
+});
+
 describe("reading stored data", () => {
   it("returns empty data for nothing or garbage", () => {
     expect(parseStored(null)).toEqual(emptyData());
@@ -226,6 +356,39 @@ describe("reading stored data", () => {
     const data = parseStored(raw);
     expect(data.feeds.map((f) => f.id)).toEqual(["a", "d"]);
     expect(data.diapers.map((d) => d.id)).toEqual(["x"]);
+  });
+
+  it("reads bottles and pumps, and drops the malformed ones", () => {
+    const raw = JSON.stringify({
+      bottles: [
+        { id: "b1", at: T0, ml: 120, kind: "formula" },
+        { id: "b2", at: T0, ml: 90, kind: "juice" },
+        { id: "b3", at: T0, ml: "a lot", kind: "expressed" },
+      ],
+      pumps: [
+        { id: "p1", start: T0, end: T0 + 10 * MINUTE, side: "both", ml: 70 },
+        { id: "p2", start: T0, end: T0 + MINUTE, side: "middle" },
+      ],
+    });
+    const data = parseStored(raw);
+    expect(data.bottles.map((b) => b.id)).toEqual(["b1"]);
+    expect(data.pumps.map((p) => p.id)).toEqual(["p1"]);
+  });
+
+  it("keeps only the latest pump still running", () => {
+    const raw = JSON.stringify({
+      pumps: [
+        { id: "old", start: T0, side: "left" },
+        { id: "new", start: T0 + MINUTE, side: "right" },
+      ],
+    });
+    expect(parseStored(raw).pumps.map((p) => p.id)).toEqual(["new"]);
+  });
+
+  it("reads data saved before bottles and pumps existed", () => {
+    const data = parseStored(JSON.stringify({ feeds: [], diapers: [] }));
+    expect(data.bottles).toEqual([]);
+    expect(data.pumps).toEqual([]);
   });
 
   it("keeps only the latest feed still running", () => {

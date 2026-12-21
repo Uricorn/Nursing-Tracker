@@ -8,32 +8,51 @@ import {
   DAY,
   MINUTE,
   activeFeed,
+  activePump,
+  amountToInput,
+  amountToMl,
   dayStats,
+  emptyData,
   feedMs,
+  formatAmount,
   formatDuration,
   formatSpan,
+  lastBottle,
   lastFinishedFeed,
+  lastFinishedPump,
   other,
   parseStored,
+  pumpMs,
   retimeFeed,
   sideMs,
   sinceLastFeed,
   startFeed,
+  startPump,
   stopFeed,
+  stopPump,
   suggestSide,
   switchSide,
+  type Bottle,
+  type BottleKind,
   type Data,
   type Diaper,
   type DiaperKind,
   type Feed,
+  type Pump,
+  type PumpSide,
   type Side,
 } from "./logic";
+import { applyTheme, loadSettings, saveSettings, type Settings, type Theme } from "./settings";
 
 const KEY = "nursing-tracker:v1";
 /** Ignore taps this soon after the last one (double taps). */
 const DEBOUNCE_MS = 400;
-/** A feed shorter than this is an accidental tap, and is dropped instead of logged. */
+/** A feed or a pump shorter than this is an accidental tap, and is dropped instead of logged. */
 const MIN_FEED_MS = 5000;
+
+type Mode = "nurse" | "bottle" | "pump";
+/** A bottle or a pump whose amount is open in the amount editor. */
+type AmountTarget = { bottle: Bottle } | { pump: Pump };
 
 const $ = <T extends HTMLElement>(id: string): T => {
   const el = document.getElementById(id);
@@ -42,9 +61,14 @@ const $ = <T extends HTMLElement>(id: string): T => {
 };
 
 let data: Data = parseStored(localStorage.getItem(KEY));
+let settings: Settings = loadSettings();
 let lastTap = 0;
 /** The feed open in the editor, or null when adding a missed one. */
 let editing: Feed | null = null;
+let editingAmount: AmountTarget | null = null;
+let mode: Mode = "nurse";
+let bottleKind: BottleKind = "formula";
+let pumpSide: PumpSide = "left";
 
 const clock = $("clock");
 const label = $("state-label");
@@ -57,7 +81,10 @@ const lastSides = $("last-sides");
 const statFeeds = $("stat-feeds");
 const statTime = $("stat-time");
 const statGap = $("stat-gap");
+const statBottles = $("stat-bottles");
+const statPumped = $("stat-pumped");
 const statDiapers = $("stat-diapers");
+const bottleSplit = $("bottle-split");
 const diaperSplit = $("diaper-split");
 const timeline = $<HTMLOListElement>("timeline");
 const todayEmpty = $("today-empty");
@@ -74,6 +101,31 @@ const edSideLabel = $("ed-side-label");
 const edError = $("ed-error");
 const edDelete = $<HTMLButtonElement>("ed-delete");
 const restoreFile = $<HTMLInputElement>("restore-file");
+const amountEditor = $<HTMLDialogElement>("amount-editor");
+const amountForm = $<HTMLFormElement>("amount-form");
+const amountTitle = $("amount-title");
+const amountWhen = $("amount-when");
+const amountInput = $<HTMLInputElement>("amount-input");
+const amountUnit = $("amount-unit");
+const amountError = $("amount-error");
+const amountDelete = $<HTMLButtonElement>("amount-delete");
+const panelNurse = $("panel-nurse");
+const panelBottle = $("panel-bottle");
+const panelPump = $("panel-pump");
+const bottleAmount = $<HTMLInputElement>("bottle-amount");
+const bottleUnit = $("bottle-unit");
+const logBottleBtn = $<HTMLButtonElement>("log-bottle");
+const lastBottleEl = $("last-bottle");
+const pumpLabel = $("pump-label");
+const pumpClock = $("pump-clock");
+const pumpSub = $("pump-sub");
+const pumpOrb = $<HTMLButtonElement>("pump-orb");
+const pumpAmountRow = $("pump-amount");
+const pumpMl = $<HTMLInputElement>("pump-ml");
+const pumpUnit = $("pump-unit");
+const pumpSave = $<HTMLButtonElement>("pump-save");
+const lastPumpEl = $("last-pump");
+const keepAwake = $<HTMLInputElement>("keep-awake");
 
 const save = (): void => {
   try {
@@ -118,19 +170,31 @@ const diaperName = (kind: DiaperKind): string =>
       ? t("Dirty diaper")
       : t("Wet and dirty diaper");
 
+const bottleName = (kind: BottleKind): string =>
+  kind === "formula" ? t("Formula") : t("Expressed milk");
+
+const pumpSideName = (side: PumpSide): string =>
+  side === "both" ? t("Both sides") : t(side === "left" ? "Left" : "Right");
+
 interface Entry {
   at: number;
   feed?: Feed;
   diaper?: Diaper;
+  bottle?: Bottle;
+  pump?: Pump;
 }
 
-/** Feeds and diapers between two times, newest first. */
+/** Everything logged between two times, newest first. */
 function entries(from: number, to: number): Entry[] {
   const out: Entry[] = [];
   for (const feed of data.feeds)
     if (feed.start >= from && feed.start <= to) out.push({ at: feed.start, feed });
   for (const diaper of data.diapers)
     if (diaper.at >= from && diaper.at <= to) out.push({ at: diaper.at, diaper });
+  for (const bottle of data.bottles)
+    if (bottle.at >= from && bottle.at <= to) out.push({ at: bottle.at, bottle });
+  for (const pump of data.pumps)
+    if (pump.start >= from && pump.start <= to) out.push({ at: pump.start, pump });
   return out.sort((a, b) => b.at - a.at);
 }
 
@@ -141,7 +205,9 @@ async function holdScreen(on: boolean): Promise<void> {
       wakeLock = await navigator.wakeLock.request("screen");
       wakeLock.addEventListener("release", () => {
         wakeLock = null;
-        if (activeFeed(data.feeds) && document.visibilityState === "visible") void holdScreen(true);
+        const running = !!activeFeed(data.feeds) || !!activePump(data.pumps);
+        if (running && settings.keepAwake && document.visibilityState === "visible")
+          void holdScreen(true);
       });
     } else if (!on && wakeLock) {
       await wakeLock.release();
@@ -152,6 +218,10 @@ async function holdScreen(on: boolean): Promise<void> {
   }
 }
 
+/** Keep the screen awake for whatever is running, if the parent wants that. */
+const holdForTimers = (): void =>
+  void holdScreen(settings.keepAwake && (!!activeFeed(data.feeds) || !!activePump(data.pumps)));
+
 function beginFeed(side: Side): void {
   const now = Date.now();
   if (now - lastTap < DEBOUNCE_MS || activeFeed(data.feeds)) return;
@@ -159,7 +229,7 @@ function beginFeed(side: Side): void {
   data.feeds.push(startFeed(now, side));
   save();
   renderAll();
-  void holdScreen(true);
+  holdForTimers();
   navigator.vibrate?.(30);
 }
 
@@ -186,8 +256,51 @@ function finishNow(): void {
   }
   save();
   renderAll();
-  void holdScreen(false);
+  holdForTimers();
   navigator.vibrate?.(30);
+}
+
+function startPumping(): void {
+  const now = Date.now();
+  if (activePump(data.pumps)) return;
+  data.pumps.push(startPump(now, pumpSide));
+  save();
+  renderAll();
+  holdForTimers();
+  navigator.vibrate?.(30);
+}
+
+function finishPumping(): void {
+  const current = activePump(data.pumps);
+  if (!current) return;
+  const now = Date.now();
+  const done = stopPump(current, now);
+  if (pumpMs(done, now) < MIN_FEED_MS) {
+    data.pumps = data.pumps.filter((pump) => pump !== current);
+    showToast(t("That was too short to log."));
+  } else {
+    data.pumps = data.pumps.map((pump) => (pump === current ? done : pump));
+    showToast(t("Pump saved."));
+  }
+  save();
+  renderAll();
+  holdForTimers();
+  navigator.vibrate?.(30);
+}
+
+function logBottle(): void {
+  const ml = amountToMl(bottleAmount.value, settings.units);
+  if (ml === null || ml <= 0) {
+    showToast(t("Check the amount: it must be a number."));
+    bottleAmount.focus();
+    return;
+  }
+  data.bottles.push({ id: crypto.randomUUID(), at: Date.now(), ml, kind: bottleKind });
+  bottleAmount.value = "";
+  save();
+  renderAll();
+  showToast(t("Bottle saved."));
+  navigator.vibrate?.(20);
 }
 
 function logDiaper(kind: DiaperKind): void {
@@ -199,22 +312,31 @@ function logDiaper(kind: DiaperKind): void {
   navigator.vibrate?.(20);
 }
 
+/** The background colour: what the body is doing right now. */
+function applyBodyState(now: number): void {
+  document.body.dataset.state = activeFeed(data.feeds)
+    ? "nursing"
+    : activePump(data.pumps)
+      ? "pumping"
+      : sinceLastFeed(data, now) === null
+        ? "idle"
+        : "resting";
+}
+
 /** The clock, the label and the big button: cheap enough to run every second. */
 function renderFeed(): void {
   const now = Date.now();
   const current = activeFeed(data.feeds);
-  const since = sinceLastFeed(data.feeds, now);
+  const since = sinceLastFeed(data, now);
   const suggested = suggestSide(data.feeds);
 
   if (current) {
-    document.body.dataset.state = "nursing";
     label.textContent = t("Nursing {side}", { side: t(current.side) });
     clock.textContent = formatDuration(feedMs(current, now));
     sub.textContent = `${t("{side} {time}", { side: t("Left"), time: formatDuration(sideMs(current, "left", now)) })} · ${t("{side} {time}", { side: t("Right"), time: formatDuration(sideMs(current, "right", now)) })}`;
     orb.textContent = t("Finish");
     switchBtn.textContent = t("Switch to {side}", { side: t(other(current.side)) });
   } else {
-    document.body.dataset.state = since === null ? "idle" : "resting";
     label.textContent = since === null ? t("Ready when you are") : t("Resting");
     clock.textContent = formatDuration(since ?? 0);
     sub.textContent = since === null ? "\u00a0" : t("since the last feed");
@@ -226,13 +348,69 @@ function renderFeed(): void {
   otherBtn.hidden = !!current;
 
   const last = lastFinishedFeed(data.feeds);
-  if (last && last.end !== null) {
+  const bottle = lastBottle(data.bottles);
+  if (bottle && (!last || last.end === null || bottle.at > last.end)) {
+    lastWhen.textContent = t("At {time}", { time: time(bottle.at) });
+    lastSides.textContent = `${bottleName(bottle.kind)} · ${formatAmount(bottle.ml, settings.units)}`;
+  } else if (last && last.end !== null) {
     lastWhen.textContent = t("Ended {time}", { time: time(last.end) });
     lastSides.textContent = sideSummary(last, now);
   } else {
     lastWhen.textContent = t("No feeds yet.");
     lastSides.textContent = "";
   }
+  applyBodyState(now);
+}
+
+function renderBottle(): void {
+  bottleUnit.textContent = settings.units;
+  const last = lastBottle(data.bottles);
+  lastBottleEl.textContent = last
+    ? `${bottleName(last.kind)} · ${formatAmount(last.ml, settings.units)} · ${time(last.at)}`
+    : t("No bottles yet.");
+}
+
+function renderPump(): void {
+  const now = Date.now();
+  const current = activePump(data.pumps);
+  const last = lastFinishedPump(data.pumps);
+  pumpUnit.textContent = settings.units;
+
+  if (current) {
+    pumpLabel.textContent = t("Pumping");
+    pumpClock.textContent = formatDuration(pumpMs(current, now));
+    pumpSub.textContent = pumpSideName(current.side);
+    pumpOrb.textContent = t("Finish");
+    pumpAmountRow.hidden = true;
+  } else {
+    pumpLabel.textContent = t("Ready to pump");
+    pumpClock.textContent = formatDuration(last && last.end !== null ? now - last.end : 0);
+    pumpSub.textContent = last ? t("since the last pump") : "\u00a0";
+    pumpOrb.textContent = t("Start pumping");
+    // Offer the amount of a pump that finished without one.
+    const awaiting = !!last && last.ml === null;
+    pumpAmountRow.hidden = !awaiting;
+    if (awaiting && pumpMl.value === "") pumpMl.value = "";
+  }
+
+  lastPumpEl.textContent = last
+    ? `${formatDuration(pumpMs(last, now))} · ${pumpSideName(last.side)}${
+        last.ml === null ? "" : ` · ${formatAmount(last.ml, settings.units)}`
+      }`
+    : t("No pumps yet.");
+}
+
+function renderSettings(): void {
+  document.querySelectorAll<HTMLButtonElement>("[data-units]").forEach((b) => {
+    b.setAttribute("aria-pressed", String(b.dataset.units === settings.units));
+  });
+  document
+    .querySelectorAll<HTMLButtonElement>("[data-theme-choice]")
+    .forEach((b) =>
+      b.setAttribute("aria-pressed", String(b.dataset.themeChoice === settings.theme)),
+    );
+  keepAwake.checked = settings.keepAwake;
+  amountUnit.textContent = settings.units;
 }
 
 function renderToday(): void {
@@ -241,7 +419,13 @@ function renderToday(): void {
   statFeeds.textContent = String(stats.feeds);
   statTime.textContent = formatSpan(stats.nursingMs);
   statGap.textContent = stats.longestGapMs === null ? "–" : formatSpan(stats.longestGapMs);
+  statBottles.textContent = String(stats.bottles);
+  statPumped.textContent = formatAmount(stats.pumpMl, settings.units);
   statDiapers.textContent = String(stats.diapers);
+  bottleSplit.textContent =
+    stats.bottles === 0
+      ? t("No bottles yet.")
+      : t("{amount} in bottles", { amount: formatAmount(stats.bottleMl, settings.units) });
   diaperSplit.textContent =
     stats.diapers === 0
       ? t("No diapers yet.")
@@ -268,6 +452,14 @@ function entryRow(entry: Entry, now: number): HTMLLIElement {
       note.textContent = feed.note;
       what.append(note);
     }
+  } else if (entry.bottle) {
+    const bottle = entry.bottle;
+    what.textContent = `${t("Bottle")} · ${bottleName(bottle.kind)} · ${formatAmount(bottle.ml, settings.units)}`;
+  } else if (entry.pump) {
+    const pump = entry.pump;
+    what.textContent = `${t("Pump")} · ${pumpSideName(pump.side)} · ${formatDuration(pumpMs(pump, now))}${
+      pump.ml === null ? "" : ` · ${formatAmount(pump.ml, settings.units)}`
+    }`;
   } else if (entry.diaper) {
     what.textContent = diaperName(entry.diaper.kind);
   }
@@ -320,6 +512,32 @@ function logRow(entry: Entry, now: number): HTMLElement {
     what.textContent = `${formatDuration(feedMs(feed, now))} · ${sideSummary(feed, now)}`;
     button.append(when, what);
     row.append(button);
+  } else if (entry.bottle) {
+    const bottle = entry.bottle;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "row-main";
+    button.dataset.bottle = bottle.id;
+    when.textContent = time(bottle.at);
+    const what = document.createElement("span");
+    what.className = "what";
+    what.textContent = `${t("Bottle")} · ${bottleName(bottle.kind)} · ${formatAmount(bottle.ml, settings.units)}`;
+    button.append(when, what);
+    row.append(button);
+  } else if (entry.pump) {
+    const pump = entry.pump;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "row-main";
+    button.dataset.pump = pump.id;
+    when.textContent = `${time(pump.start)} – ${pump.end === null ? "…" : time(pump.end)}`;
+    const what = document.createElement("span");
+    what.className = "what";
+    what.textContent = `${t("Pump")} · ${pumpSideName(pump.side)} · ${formatDuration(pumpMs(pump, now))}${
+      pump.ml === null ? "" : ` · ${formatAmount(pump.ml, settings.units)}`
+    }`;
+    button.append(when, what);
+    row.append(button);
   } else if (entry.diaper) {
     const diaper = entry.diaper;
     when.textContent = time(diaper.at);
@@ -341,6 +559,20 @@ function renderAll(): void {
   renderFeed();
   renderToday();
   renderLog();
+  renderBottle();
+  renderPump();
+  renderSettings();
+}
+
+function setMode(next: Mode): void {
+  mode = next;
+  document.querySelectorAll<HTMLButtonElement>("[data-mode]").forEach((b) => {
+    b.setAttribute("aria-pressed", String(b.dataset.mode === next));
+  });
+  panelNurse.hidden = next !== "nurse";
+  panelBottle.hidden = next !== "bottle";
+  panelPump.hidden = next !== "pump";
+  renderAll();
 }
 
 function openEditor(feed: Feed | null): void {
@@ -407,12 +639,83 @@ edDelete.addEventListener("click", () => {
   editor.close();
 });
 
+/** Edit the amount of a bottle or a pump, or delete it. */
+function openAmountEditor(target: AmountTarget): void {
+  editingAmount = target;
+  const isBottle = "bottle" in target;
+  const at = isBottle ? target.bottle.at : target.pump.start;
+  const ml = isBottle ? target.bottle.ml : target.pump.ml;
+  amountTitle.textContent = isBottle ? t("Bottle") : t("Pump");
+  amountWhen.textContent = t("At {time}", { time: time(at) });
+  amountInput.value = amountToInput(ml, settings.units);
+  amountUnit.textContent = settings.units;
+  amountError.hidden = true;
+  amountEditor.showModal();
+}
+
+amountForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const target = editingAmount;
+  if (!target) return;
+  const ml = amountToMl(amountInput.value, settings.units);
+  const isBottle = "bottle" in target;
+  if (ml === null || (isBottle && ml <= 0)) {
+    amountError.hidden = false;
+    return;
+  }
+  if (isBottle) {
+    const bottle = target.bottle;
+    data.bottles = data.bottles.map((b) => (b === bottle ? { ...b, ml } : b));
+  } else {
+    const pump = target.pump;
+    data.pumps = data.pumps.map((p) => (p === pump ? { ...p, ml } : p));
+  }
+  save();
+  renderAll();
+  showToast(t("Amount saved."));
+  amountEditor.close();
+});
+
+$("amount-cancel").addEventListener("click", () => amountEditor.close());
+amountEditor.addEventListener("close", () => {
+  editingAmount = null;
+});
+
+amountDelete.addEventListener("click", () => {
+  const target = editingAmount;
+  if (!target) return;
+  if ("bottle" in target) {
+    const bottle = target.bottle;
+    data.bottles = data.bottles.filter((b) => b !== bottle);
+    showToast(t("Bottle removed."));
+  } else {
+    const pump = target.pump;
+    data.pumps = data.pumps.filter((p) => p !== pump);
+    showToast(t("Pump removed."));
+  }
+  save();
+  renderAll();
+  amountEditor.close();
+});
+
 log.addEventListener("click", (event) => {
   const target = event.target as HTMLElement;
   const feedButton = target.closest<HTMLElement>("[data-feed]");
   if (feedButton) {
     const feed = data.feeds.find((f) => f.id === feedButton.dataset.feed);
     if (feed && feed.end !== null) openEditor(feed);
+    return;
+  }
+  const bottleButton = target.closest<HTMLElement>("[data-bottle]");
+  if (bottleButton) {
+    const bottle = data.bottles.find((b) => b.id === bottleButton.dataset.bottle);
+    if (bottle) openAmountEditor({ bottle });
+    return;
+  }
+  const pumpButton = target.closest<HTMLElement>("[data-pump]");
+  if (pumpButton) {
+    const pump = data.pumps.find((p) => p.id === pumpButton.dataset.pump);
+    if (pump && pump.end !== null) openAmountEditor({ pump });
     return;
   }
   const removeButton = target.closest<HTMLElement>("[data-del-diaper]");
@@ -426,9 +729,14 @@ log.addEventListener("click", (event) => {
 });
 
 $("clear").addEventListener("click", () => {
-  if (data.feeds.length === 0 && data.diapers.length === 0) return;
-  if (!confirm(t("Delete every feed and diaper? This cannot be undone."))) return;
-  data = { feeds: [], diapers: [] };
+  const empty =
+    data.feeds.length === 0 &&
+    data.diapers.length === 0 &&
+    data.bottles.length === 0 &&
+    data.pumps.length === 0;
+  if (empty) return;
+  if (!confirm(t("Delete everything you have logged? This cannot be undone."))) return;
+  data = emptyData();
   save();
   renderAll();
   showToast(t("Log cleared."));
@@ -451,7 +759,12 @@ restoreFile.addEventListener("change", async () => {
   restoreFile.value = "";
   if (!file) return;
   const restored = parseStored(await file.text());
-  if (restored.feeds.length === 0 && restored.diapers.length === 0) {
+  if (
+    restored.feeds.length === 0 &&
+    restored.diapers.length === 0 &&
+    restored.bottles.length === 0 &&
+    restored.pumps.length === 0
+  ) {
     showToast(t("Could not read that backup."));
     return;
   }
@@ -470,10 +783,94 @@ otherBtn.addEventListener("click", () => beginFeed(other(suggestSide(data.feeds)
 switchBtn.addEventListener("click", switchNow);
 
 document
+  .querySelectorAll<HTMLButtonElement>("[data-mode]")
+  .forEach((button) =>
+    button.addEventListener("click", () => setMode(button.dataset.mode as Mode)),
+  );
+
+document.querySelectorAll<HTMLButtonElement>("[data-bottle-kind]").forEach((button) =>
+  button.addEventListener("click", () => {
+    bottleKind = button.dataset.bottleKind === "expressed" ? "expressed" : "formula";
+    document.querySelectorAll<HTMLButtonElement>("[data-bottle-kind]").forEach((b) => {
+      b.setAttribute("aria-pressed", String(b.dataset.bottleKind === bottleKind));
+    });
+  }),
+);
+
+logBottleBtn.addEventListener("click", logBottle);
+bottleAmount.addEventListener("keydown", (event) => {
+  if (event.key === "Enter") {
+    event.preventDefault();
+    logBottle();
+  }
+});
+
+document.querySelectorAll<HTMLButtonElement>("[data-pump-side]").forEach((button) =>
+  button.addEventListener("click", () => {
+    const side = button.dataset.pumpSide as PumpSide;
+    pumpSide = side;
+    document.querySelectorAll<HTMLButtonElement>("[data-pump-side]").forEach((b) => {
+      b.setAttribute("aria-pressed", String(b.dataset.pumpSide === side));
+    });
+    // The side of a running pump follows the buttons.
+    const current = activePump(data.pumps);
+    if (current) {
+      data.pumps = data.pumps.map((p) => (p === current ? { ...p, side } : p));
+      save();
+      renderPump();
+    }
+  }),
+);
+
+pumpOrb.addEventListener("click", () => {
+  if (activePump(data.pumps)) finishPumping();
+  else startPumping();
+});
+
+pumpSave.addEventListener("click", () => {
+  const last = lastFinishedPump(data.pumps);
+  if (!last) return;
+  const ml = amountToMl(pumpMl.value, settings.units);
+  if (ml === null) {
+    showToast(t("Check the amount: it must be a number."));
+    return;
+  }
+  data.pumps = data.pumps.map((p) => (p === last ? { ...p, ml } : p));
+  pumpMl.value = "";
+  save();
+  renderAll();
+  showToast(t("Amount saved."));
+});
+
+document
   .querySelectorAll<HTMLButtonElement>("[data-diaper]")
   .forEach((button) =>
     button.addEventListener("click", () => logDiaper(button.dataset.diaper as DiaperKind)),
   );
+
+document.querySelectorAll<HTMLButtonElement>("[data-units]").forEach((button) =>
+  button.addEventListener("click", () => {
+    settings = { ...settings, units: button.dataset.units === "oz" ? "oz" : "ml" };
+    saveSettings(settings);
+    renderAll();
+  }),
+);
+
+document.querySelectorAll<HTMLButtonElement>("[data-theme-choice]").forEach((button) =>
+  button.addEventListener("click", () => {
+    const theme = (button.dataset.themeChoice as Theme | undefined) ?? "system";
+    settings = { ...settings, theme };
+    saveSettings(settings);
+    applyTheme(theme);
+    renderSettings();
+  }),
+);
+
+keepAwake.addEventListener("change", () => {
+  settings = { ...settings, keepAwake: keepAwake.checked };
+  saveSettings(settings);
+  holdForTimers();
+});
 
 document.addEventListener("viewchange", (event) => {
   const view = (event as CustomEvent<string>).detail;
@@ -483,20 +880,22 @@ document.addEventListener("viewchange", (event) => {
 
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible") return;
-  void holdScreen(!!activeFeed(data.feeds));
+  holdForTimers();
   renderFeed();
 });
 
 document.addEventListener("langchange", () => renderAll());
 
+applyTheme(settings.theme);
 initViews();
 initI18n();
 renderAll();
-void holdScreen(!!activeFeed(data.feeds));
+holdForTimers();
 
 setInterval(() => {
   renderFeed();
   if (!$("view-today").hidden) renderToday();
+  if (mode === "pump") renderPump();
 }, 1000);
 
 // Offline support, production builds only (the dev server serves fresh modules).

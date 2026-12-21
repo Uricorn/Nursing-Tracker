@@ -1,5 +1,5 @@
 /** Downloading the log as CSV, and backing it up or restoring it as JSON. */
-import { MINUTE, feedMs, type Data, type DiaperKind } from "./logic";
+import { MINUTE, feedMs, pumpMs, type Data, type DiaperKind } from "./logic";
 
 export const BACKUP_APP = "nursing-tracker";
 
@@ -31,7 +31,7 @@ export function toCsv(data: Data, locale: string, now = Date.now()): string {
   const date = (ms: number) =>
     new Date(ms).toLocaleDateString(locale, { year: "numeric", month: "2-digit", day: "2-digit" });
   const rows: (string | number)[][] = [
-    ["Kind", "Date", "Start", "End", "Minutes", "Left", "Right", "Note"],
+    ["Kind", "Date", "Start", "End", "Minutes", "Left", "Right", "Amount (ml)", "Note"],
   ];
   for (const f of [...data.feeds].sort((a, b) => a.start - b.start)) {
     rows.push([
@@ -42,11 +42,38 @@ export function toCsv(data: Data, locale: string, now = Date.now()): string {
       f.end === null ? "" : Math.round(feedMs(f, now) / MINUTE),
       Math.round(f.leftMs / MINUTE),
       Math.round(f.rightMs / MINUTE),
+      "",
       f.note ?? "",
     ]);
   }
+  for (const b of [...data.bottles].sort((a, b) => a.at - b.at)) {
+    rows.push([
+      b.kind === "formula" ? "Bottle (formula)" : "Bottle (expressed)",
+      date(b.at),
+      time(b.at),
+      "",
+      "",
+      "",
+      "",
+      b.ml,
+      "",
+    ]);
+  }
+  for (const p of [...data.pumps].sort((a, b) => a.start - b.start)) {
+    rows.push([
+      "Pump",
+      date(p.start),
+      time(p.start),
+      p.end === null ? "" : time(p.end),
+      p.end === null ? "" : Math.round(pumpMs(p, now) / MINUTE),
+      "",
+      "",
+      p.ml ?? "",
+      p.side === "both" ? "Both sides" : p.side === "left" ? "Left" : "Right",
+    ]);
+  }
   for (const d of data.diapers) {
-    rows.push([KINDS[d.kind], date(d.at), time(d.at), "", "", "", "", ""]);
+    rows.push([KINDS[d.kind], date(d.at), time(d.at), "", "", "", "", "", ""]);
   }
   return rows.map((r) => r.map(cell).join(",")).join("\n");
 }

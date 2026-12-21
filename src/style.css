@@ -3,6 +3,7 @@
   --bg-idle: #fdf6f0;
   --bg-nursing: #efe4fb;
   --bg-resting: #e4f4ec;
+  --bg-pumping: #e6eef8;
   --ink: #3d3552;
   --muted: #6a6180;
   --orb-ink: #fff;
@@ -12,11 +13,13 @@
   --orb-b: #8b6fc9;
   font-family: ui-rounded, "Nunito", "Quicksand", "Segoe UI", system-ui, sans-serif;
 }
+/* The device preference, unless the parent chose light in Settings. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg-idle: #1d1b2b;
     --bg-nursing: #2c2342;
     --bg-resting: #1b3030;
+    --bg-pumping: #1b2432;
     --ink: #f1ecfa;
     --muted: #b3aac8;
     --panel: rgba(255, 255, 255, 0.08);
@@ -25,8 +28,25 @@
     --orb-b: #6a53ad;
   }
 }
+/* An explicit choice in Settings wins over the device preference. */
+:root[data-theme="dark"] {
+  --bg-idle: #1d1b2b;
+  --bg-nursing: #2c2342;
+  --bg-resting: #1b3030;
+  --bg-pumping: #1b2432;
+  --ink: #f1ecfa;
+  --muted: #b3aac8;
+  --panel: rgba(255, 255, 255, 0.08);
+  --accent: #b9a3ee;
+  --orb-a: #a68ce0;
+  --orb-b: #6a53ad;
+}
 * {
   box-sizing: border-box;
+}
+/* A rule like .amount-row { display: flex } would otherwise beat the attribute. */
+[hidden] {
+  display: none !important;
 }
 body {
   margin: 0;
@@ -42,6 +62,9 @@ body[data-state="nursing"] {
 }
 body[data-state="resting"] {
   background: var(--bg-resting);
+}
+body[data-state="pumping"] {
+  background: var(--bg-pumping);
 }
 main {
   max-width: 30rem;
@@ -185,6 +208,99 @@ body[data-state="nursing"] .orb-wrap {
   line-height: 1;
   padding: 0 0.35rem;
   text-decoration: none;
+}
+.primary {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-radius: 999px;
+  padding: 0.9rem 1.2rem;
+  font-weight: 800;
+  font-size: 1.05rem;
+  color: var(--orb-ink);
+  background: linear-gradient(180deg, var(--orb-a), var(--orb-b));
+  box-shadow: 0 0.5rem 1.5rem color-mix(in srgb, var(--orb-b) 30%, transparent);
+}
+.primary:active {
+  transform: scale(0.98);
+}
+
+/* ---------- segmented control ---------- */
+.segmented {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto 0.9rem;
+  padding: 0.25rem;
+  border-radius: 999px;
+  background: var(--panel);
+}
+.segmented button {
+  border: 0;
+  background: none;
+  border-radius: 999px;
+  padding: 0.45rem 0.9rem;
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+.segmented button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+}
+
+/* ---------- bottle and pump ---------- */
+.panel {
+  text-align: center;
+  padding: 0.5rem 0 1rem;
+}
+.panel .label {
+  margin-bottom: 0.75rem;
+}
+.panel .small {
+  margin-top: 0.75rem;
+}
+.amount-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 0 0 0.9rem;
+}
+.amount-row label {
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+.amount-row input {
+  width: 6.5rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 0.8rem;
+  border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+  background: var(--panel);
+  font-weight: 700;
+  text-align: center;
+}
+.unit {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+/* ---------- settings ---------- */
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+.check input {
+  width: 1.15rem;
+  height: 1.15rem;
+  accent-color: var(--accent);
 }
 
 /* ---------- cards ---------- */
@@ -377,9 +493,9 @@ footer .lang select {
   inset-inline: 0;
   bottom: 0;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 0.25rem;
-  padding: 0.4rem 0.5rem calc(0.4rem + env(safe-area-inset-bottom));
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.15rem;
+  padding: 0.4rem 0.4rem calc(0.4rem + env(safe-area-inset-bottom));
   background: color-mix(in srgb, var(--bg-idle) 88%, transparent);
   backdrop-filter: blur(12px);
   border-top: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
@@ -392,7 +508,7 @@ footer .lang select {
   display: grid;
   justify-items: center;
   gap: 0.15rem;
-  font-size: 0.78rem;
+  font-size: 0.72rem;
   font-weight: 700;
   color: var(--muted);
 }

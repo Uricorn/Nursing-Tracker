@@ -17,7 +17,13 @@
     <main>
       <!-- FEED -->
       <div id="view-feed" class="view">
-        <section class="timer">
+        <div class="segmented" role="group" aria-label="What to log">
+          <button type="button" data-mode="nurse" aria-pressed="true">Nurse</button>
+          <button type="button" data-mode="bottle" aria-pressed="false">Bottle</button>
+          <button type="button" data-mode="pump" aria-pressed="false">Pump</button>
+        </div>
+
+        <section class="timer" id="panel-nurse">
           <p class="label" id="state-label">Ready when you are</p>
           <p class="clock" id="clock">0:00</p>
           <p class="sub" id="clock-sub">&nbsp;</p>
@@ -28,6 +34,51 @@
             <button id="switch" class="soft" type="button" hidden>Switch to right</button>
             <button id="other-side" class="link" type="button">Start on the right instead</button>
           </div>
+        </section>
+
+        <section class="panel" id="panel-bottle" hidden>
+          <p class="label">Bottle feed</p>
+          <div class="segmented" role="group" aria-label="What is in the bottle">
+            <button type="button" data-bottle-kind="formula" aria-pressed="true">Formula</button>
+            <button type="button" data-bottle-kind="expressed" aria-pressed="false">
+              Expressed milk
+            </button>
+          </div>
+          <div class="amount-row">
+            <label for="bottle-amount">Amount</label>
+            <input
+              id="bottle-amount"
+              type="number"
+              inputmode="decimal"
+              min="0"
+              step="10"
+              placeholder="120"
+            />
+            <span class="unit" id="bottle-unit"></span>
+          </div>
+          <button id="log-bottle" class="primary" type="button">Log bottle</button>
+          <p class="small" id="last-bottle">No bottles yet.</p>
+        </section>
+
+        <section class="timer" id="panel-pump" hidden>
+          <p class="label" id="pump-label">Ready to pump</p>
+          <p class="clock" id="pump-clock">0:00</p>
+          <p class="sub" id="pump-sub">&nbsp;</p>
+          <div class="segmented" role="group" aria-label="Side">
+            <button type="button" data-pump-side="left" aria-pressed="true">Left</button>
+            <button type="button" data-pump-side="right" aria-pressed="false">Right</button>
+            <button type="button" data-pump-side="both" aria-pressed="false">Both sides</button>
+          </div>
+          <div class="orb-wrap">
+            <button id="pump-orb" class="orb" type="button">Start pumping</button>
+          </div>
+          <div class="amount-row" id="pump-amount" hidden>
+            <label for="pump-ml">How much did you pump?</label>
+            <input id="pump-ml" type="number" inputmode="decimal" min="0" step="10" />
+            <span class="unit" id="pump-unit"></span>
+            <button id="pump-save" class="soft" type="button">Save</button>
+          </div>
+          <p class="small" id="last-pump">No pumps yet.</p>
         </section>
 
         <div class="card">
@@ -66,6 +117,14 @@
               <span class="stat-label">Nursing time</span>
             </div>
             <div class="stat">
+              <span class="stat-value" id="stat-bottles">0</span>
+              <span class="stat-label">Bottles</span>
+            </div>
+            <div class="stat">
+              <span class="stat-value" id="stat-pumped">0</span>
+              <span class="stat-label">Pumped</span>
+            </div>
+            <div class="stat">
               <span class="stat-value" id="stat-gap">–</span>
               <span class="stat-label">Longest gap</span>
             </div>
@@ -74,6 +133,7 @@
               <span class="stat-label">Diapers</span>
             </div>
           </div>
+          <p id="bottle-split" class="small">No bottles yet.</p>
           <p id="diaper-split" class="small">No diapers yet.</p>
           <h2>Last 24 hours</h2>
           <ol id="timeline" class="timeline"></ol>
@@ -88,16 +148,9 @@
         <section class="history">
           <header>
             <h1>Log</h1>
-            <div class="actions">
-              <button id="clear" type="button" class="link">Clear all</button>
-            </div>
           </header>
           <div class="actions wrap">
             <button id="add-missed" type="button" class="soft">Add a missed feed</button>
-            <button id="export" type="button" class="link">Export CSV</button>
-            <button id="backup" type="button" class="link">Back up</button>
-            <button id="restore" type="button" class="link">Restore</button>
-            <input id="restore-file" type="file" accept="application/json" hidden />
           </div>
           <div id="log" class="log"></div>
           <p id="log-empty" class="empty">
@@ -126,6 +179,33 @@
               <button class="soft" type="submit">Save</button>
               <button id="ed-cancel" class="link" type="button">Cancel</button>
               <button id="ed-delete" class="link" type="button">Delete</button>
+            </div>
+          </form>
+        </dialog>
+
+        <dialog id="amount-editor" aria-labelledby="amount-title">
+          <form id="amount-form">
+            <h2 id="amount-title">Amount</h2>
+            <p class="small" id="amount-when"></p>
+            <div class="amount-row">
+              <label for="amount-input">Amount</label>
+              <input
+                id="amount-input"
+                type="number"
+                inputmode="decimal"
+                min="0"
+                step="10"
+                required
+              />
+              <span class="unit" id="amount-unit"></span>
+            </div>
+            <p id="amount-error" class="notice" role="alert" hidden>
+              Check the amount: it must be a number.
+            </p>
+            <div class="actions wrap">
+              <button class="soft" type="submit">Save</button>
+              <button id="amount-cancel" class="link" type="button">Cancel</button>
+              <button id="amount-delete" class="link" type="button">Delete</button>
             </div>
           </form>
         </dialog>
@@ -227,12 +307,59 @@
         </section>
       </div>
 
+      <!-- SETTINGS -->
+      <div id="view-settings" class="view" hidden>
+        <section class="history">
+          <header>
+            <h1>Settings</h1>
+          </header>
+
+          <div class="card">
+            <h2>Units</h2>
+            <div class="segmented" role="group" aria-label="Units">
+              <button type="button" data-units="ml" aria-pressed="true">Millilitres</button>
+              <button type="button" data-units="oz" aria-pressed="false">Fluid ounces</button>
+            </div>
+            <p class="small">Bottles and pumps use this.</p>
+          </div>
+
+          <div class="card">
+            <h2>Appearance</h2>
+            <div class="segmented" role="group" aria-label="Theme">
+              <button type="button" data-theme-choice="system" aria-pressed="true">System</button>
+              <button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+              <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+            </div>
+            <label class="check">
+              <input id="keep-awake" type="checkbox" checked />
+              Keep the screen awake while nursing
+            </label>
+          </div>
+
+          <div class="card">
+            <h2>Language</h2>
+            <p class="lang"><select id="lang" aria-label="Language"></select></p>
+          </div>
+
+          <div class="card">
+            <h2>Your data</h2>
+            <div class="actions wrap">
+              <button id="export" type="button" class="soft">Export CSV</button>
+              <button id="backup" type="button" class="soft">Back up</button>
+              <button id="restore" type="button" class="soft">Restore</button>
+              <input id="restore-file" type="file" accept="application/json" hidden />
+            </div>
+            <p class="small">Everything stays on this device. Back up before you change phone.</p>
+            <p><button id="clear" type="button" class="link">Clear all</button></p>
+          </div>
+        </section>
+      </div>
+
       <footer>
         <p>
           Not medical advice. Follow your midwife, health visitor or doctor. Everything stays on
           this device.
         </p>
-        <p class="lang"><select id="lang" aria-label="Language"></select></p>
         <p><a href="https://github.com/Uricorn/Nursing-Tracker">Source code</a></p>
       </footer>
     </main>
@@ -264,6 +391,14 @@
             d="M12 3.5a5.5 5.5 0 0 1 3.2 9.9c-.5.4-.7.8-.7 1.3v.8h-5v-.8c0-.5-.2-.9-.7-1.3A5.5 5.5 0 0 1 12 3.5z"
           /></svg
         >Tips
+      </button>
+      <button type="button" data-view="settings">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="12" r="3.2" />
+          <path
+            d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6 18 18M18 6l-1.4 1.4M7.4 16.6 6 18"
+          /></svg
+        >Settings
       </button>
     </nav>
     <script type="module" src="/src/main.ts"></script>
