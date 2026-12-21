@@ -410,6 +410,12 @@ body[data-state="nursing"] .orb-wrap {
 .card p:last-child {
   margin-bottom: 0;
 }
+.card > .small {
+  margin-top: 0.7rem;
+}
+.card > .small + p {
+  margin-top: 0.7rem;
+}
 .card-head {
   display: flex;
   align-items: baseline;
