@@ -1,0 +1,106 @@
+/** French. The English text is the key. */
+export const fr: Record<string, string> = {
+  "Nursing Tracker": "Suivi des tétées",
+  "Offline nursing tracker: one tap per feed, diaper log, no account, no tracking.":
+    "Suivi des tétées hors ligne : un geste par tétée, journal des couches, sans compte et sans pistage.",
+  "Ready when you are": "Quand tu veux",
+  "Start left": "Commencer à gauche",
+  "Switch to right": "Passer à droite",
+  "Start on the right instead": "Commencer à droite",
+  "Last feed": "Dernière tétée",
+  "No feeds yet.": "Aucune tétée pour l'instant.",
+  Diaper: "Couche",
+  Wet: "Mouillée",
+  Dirty: "Sale",
+  Both: "Les deux",
+  "Tap what you changed. You can fix it in the log.":
+    "Touche ce que tu as changé. Tu peux corriger dans le journal.",
+  Today: "Aujourd'hui",
+  Yesterday: "Hier",
+  "Last 24 hours": "Dernières 24 heures",
+  Feeds: "Tétées",
+  "Nursing time": "Temps de tétée",
+  "Longest gap": "Plus longue pause",
+  Diapers: "Couches",
+  "No diapers yet.": "Aucune couche pour l'instant.",
+  "Nothing logged yet. Tap the circle when your baby latches.":
+    "Rien pour l'instant. Touche le cercle quand ton bébé prend le sein.",
+  Log: "Journal",
+  "Clear all": "Tout effacer",
+  "Add a missed feed": "Ajouter une tétée oubliée",
+  "Add a feed": "Ajouter une tétée",
+  "Export CSV": "Exporter en CSV",
+  "Back up": "Sauvegarde",
+  Restore: "Restaurer",
+  "Nothing yet. Every feed and diaper you log shows up here.":
+    "Rien pour l'instant. Chaque tétée et chaque couche s'affichent ici.",
+  "Edit feed": "Modifier la tétée",
+  Started: "Début",
+  Ended: "Fin",
+  Side: "Côté",
+  Left: "Gauche",
+  Right: "Droite",
+  "Both sides": "Les deux côtés",
+  Note: "Note",
+  "Check the times: the end must come after the start.":
+    "Vérifie les heures : la fin doit venir après le début.",
+  Save: "Enregistrer",
+  Cancel: "Annuler",
+  Delete: "Supprimer",
+  Tips: "Conseils",
+  "Calm, practical notes for the first weeks.":
+    "Des notes calmes et pratiques pour les premières semaines.",
+  "Getting a good latch": "Une bonne prise du sein",
+  "Bring your baby to your breast, not your breast to your baby. Chin first, then the nose, and let them open wide before they take the breast.":
+    "Amène ton bébé au sein, pas le sein au bébé. D'abord le menton, puis le nez, et laisse-le ouvrir grand la bouche avant de prendre le sein.",
+  "A good latch is not painful after the first few sucks. If it stings the whole feed, break the seal with a clean finger and try again.":
+    "Une bonne prise ne fait pas mal après les premières succions. Si ça brûle pendant toute la tétée, romps la succion avec un doigt propre et recommence.",
+  "How often to feed": "À quelle fréquence allaiter",
+  "Newborns feed 8 to 12 times in 24 hours, and often cluster their feeds in the evening. Feed on cue: rooting, hands to mouth and stirring come before crying.":
+    "Les nouveau-nés tètent 8 à 12 fois en 24 heures et regroupent souvent leurs tétées le soir. Allaite à la demande : la recherche, les mains à la bouche et l'agitation viennent avant les pleurs.",
+  "In the first weeks, wake a sleepy baby who has gone longer than about 3 hours during the day, or 4 hours at night, unless your midwife says otherwise.":
+    "Les premières semaines, réveille un bébé endormi si plus de 3 heures sont passées le jour, ou 4 heures la nuit, sauf avis contraire de ta sage-femme.",
+  "Signs your baby is getting enough": "Les signes que ton bébé mange assez",
+  "Six or more wet diapers a day from around day five, soft yellow stools, and weight back to birth weight by about two weeks. Steady weight gain is the clearest sign.":
+    "Six couches mouillées ou plus par jour à partir du cinquième jour environ, des selles jaunes et molles, et un retour au poids de naissance vers deux semaines. Une prise de poids régulière est le signe le plus clair.",
+  "When to call for help": "Quand demander de l'aide",
+  "Call your midwife, health visitor or doctor if feeding is painful for days, your baby is hard to wake, feeds for very short or very long stretches, has fewer wet diapers, or seems floppy or unusually fretful.":
+    "Appelle ta sage-femme ou ton médecin si l'allaitement fait mal pendant plusieurs jours, si ton bébé est difficile à réveiller, si les tétées sont très courtes ou très longues, s'il y a moins de couches mouillées, ou s'il semble mou ou inhabituellement agité.",
+  "Get urgent help for a baby who is difficult to rouse, has a fever, sunken eyes, a dry mouth, or is not feeding at all.":
+    "Demande une aide urgente si ton bébé est très difficile à réveiller, a de la fièvre, les yeux enfoncés, la bouche sèche, ou ne tète pas du tout.",
+  Sources: "Sources",
+  "Links need an internet connection. General information, not medical advice.":
+    "Les liens ont besoin d'internet. Informations générales, pas un avis médical.",
+  "Not medical advice. Follow your midwife, health visitor or doctor. Everything stays on this device.":
+    "Pas un avis médical. Suis les conseils de ta sage-femme ou de ton médecin. Tout reste sur cet appareil.",
+  Language: "Langue",
+  Sections: "Sections",
+  Feed: "Tétée",
+  "Nursing {side}": "Tétée à {side}",
+  "Start {side}": "Commencer à {side}",
+  "Switch to {side}": "Passer à {side}",
+  "Start on the {side} instead": "Commencer à {side}",
+  left: "gauche",
+  right: "droite",
+  Finish: "Terminer",
+  Resting: "Repos",
+  "since the last feed": "depuis la dernière tétée",
+  "Ended {time}": "Terminée à {time}",
+  "{side} {time}": "{side} {time}",
+  "Wet diaper": "Couche mouillée",
+  "Dirty diaper": "Couche sale",
+  "Wet and dirty diaper": "Couche mouillée et sale",
+  "Logged: {kind}": "Noté : {kind}",
+  "Feed saved.": "Tétée enregistrée.",
+  "Feed deleted.": "Tétée supprimée.",
+  "That was too short to log.": "Trop court pour être enregistré.",
+  "Diaper removed.": "Couche supprimée.",
+  "Log cleared.": "Journal effacé.",
+  "Could not read that backup.": "Impossible de lire cette sauvegarde.",
+  "Backup restored.": "Sauvegarde restaurée.",
+  "Could not save. Storage may be full.":
+    "Impossible d'enregistrer. Le stockage est peut-être plein.",
+  "Delete every feed and diaper? This cannot be undone.":
+    "Supprimer toutes les tétées et toutes les couches ? C'est définitif.",
+  "{wet} wet · {dirty} dirty": "{wet} mouillées · {dirty} sales",
+};

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Nursing Tracker">
+  <rect width="512" height="512" rx="112" fill="#f3e9ff" />
+  <path d="M256 96 152 300a104 104 0 0 0 208 0z" fill="#8b6fc9" />
+  <path d="M256 392c0 0-52-31-52-68a29 29 0 0 1 52-17 29 29 0 0 1 52 17c0 37-52 68-52 68z" fill="#ffd9c9" />
+</svg>

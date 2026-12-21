@@ -1,0 +1,106 @@
+/** Spanish. The English text is the key. */
+export const es: Record<string, string> = {
+  "Nursing Tracker": "Registro de tomas",
+  "Offline nursing tracker: one tap per feed, diaper log, no account, no tracking.":
+    "Registro de tomas sin conexión: un toque por toma, registro de pañales, sin cuenta y sin rastreo.",
+  "Ready when you are": "Cuando quieras",
+  "Start left": "Empezar por la izquierda",
+  "Switch to right": "Cambiar a la derecha",
+  "Start on the right instead": "Empezar por la derecha",
+  "Last feed": "Última toma",
+  "No feeds yet.": "Aún no hay tomas.",
+  Diaper: "Pañal",
+  Wet: "Mojado",
+  Dirty: "Sucio",
+  Both: "Ambos",
+  "Tap what you changed. You can fix it in the log.":
+    "Toca lo que has cambiado. Puedes corregirlo en el registro.",
+  Today: "Hoy",
+  Yesterday: "Ayer",
+  "Last 24 hours": "Últimas 24 horas",
+  Feeds: "Tomas",
+  "Nursing time": "Tiempo de toma",
+  "Longest gap": "Pausa más larga",
+  Diapers: "Pañales",
+  "No diapers yet.": "Aún no hay pañales.",
+  "Nothing logged yet. Tap the circle when your baby latches.":
+    "Aún no hay nada. Toca el círculo cuando tu bebé se enganche.",
+  Log: "Registro",
+  "Clear all": "Borrar todo",
+  "Add a missed feed": "Añadir una toma olvidada",
+  "Add a feed": "Añadir una toma",
+  "Export CSV": "Exportar CSV",
+  "Back up": "Copia de seguridad",
+  Restore: "Restaurar",
+  "Nothing yet. Every feed and diaper you log shows up here.":
+    "Aún no hay nada. Cada toma y pañal que registres aparecerá aquí.",
+  "Edit feed": "Editar toma",
+  Started: "Inicio",
+  Ended: "Fin",
+  Side: "Lado",
+  Left: "Izquierda",
+  Right: "Derecha",
+  "Both sides": "Ambos lados",
+  Note: "Nota",
+  "Check the times: the end must come after the start.":
+    "Revisa las horas: el fin debe ser posterior al inicio.",
+  Save: "Guardar",
+  Cancel: "Cancelar",
+  Delete: "Eliminar",
+  Tips: "Consejos",
+  "Calm, practical notes for the first weeks.":
+    "Notas tranquilas y prácticas para las primeras semanas.",
+  "Getting a good latch": "Un buen agarre",
+  "Bring your baby to your breast, not your breast to your baby. Chin first, then the nose, and let them open wide before they take the breast.":
+    "Acerca a tu bebé al pecho, no el pecho al bebé. Primero el mentón, luego la nariz, y deja que abra bien la boca antes de agarrar.",
+  "A good latch is not painful after the first few sucks. If it stings the whole feed, break the seal with a clean finger and try again.":
+    "Un buen agarre no duele después de las primeras succiones. Si escuece toda la toma, rompe el agarre con un dedo limpio y prueba otra vez.",
+  "How often to feed": "Cada cuánto dar el pecho",
+  "Newborns feed 8 to 12 times in 24 hours, and often cluster their feeds in the evening. Feed on cue: rooting, hands to mouth and stirring come before crying.":
+    "Los recién nacidos toman el pecho de 8 a 12 veces en 24 horas y a menudo agrupan las tomas por la tarde. Ofrece el pecho a demanda: buscar, llevarse las manos a la boca e inquietarse vienen antes del llanto.",
+  "In the first weeks, wake a sleepy baby who has gone longer than about 3 hours during the day, or 4 hours at night, unless your midwife says otherwise.":
+    "En las primeras semanas, despierta a un bebé dormido si han pasado más de unas 3 horas de día o 4 horas de noche, salvo que tu matrona diga lo contrario.",
+  "Signs your baby is getting enough": "Señales de que tu bebé come suficiente",
+  "Six or more wet diapers a day from around day five, soft yellow stools, and weight back to birth weight by about two weeks. Steady weight gain is the clearest sign.":
+    "Seis o más pañales mojados al día desde alrededor del quinto día, heces amarillas blandas y recuperar el peso del nacimiento hacia las dos semanas. Ganar peso de forma constante es la señal más clara.",
+  "When to call for help": "Cuándo pedir ayuda",
+  "Call your midwife, health visitor or doctor if feeding is painful for days, your baby is hard to wake, feeds for very short or very long stretches, has fewer wet diapers, or seems floppy or unusually fretful.":
+    "Llama a tu matrona o a tu médico si dar el pecho duele durante días, cuesta despertar a tu bebé, las tomas son muy cortas o muy largas, hay menos pañales mojados, o el bebé está flácido o inusualmente inquieto.",
+  "Get urgent help for a baby who is difficult to rouse, has a fever, sunken eyes, a dry mouth, or is not feeding at all.":
+    "Busca ayuda urgente si cuesta mucho despertar al bebé, tiene fiebre, ojos hundidos, la boca seca o no come nada.",
+  Sources: "Fuentes",
+  "Links need an internet connection. General information, not medical advice.":
+    "Los enlaces necesitan conexión a internet. Información general, no consejo médico.",
+  "Not medical advice. Follow your midwife, health visitor or doctor. Everything stays on this device.":
+    "No es consejo médico. Sigue las indicaciones de tu matrona o médico. Todo se queda en este dispositivo.",
+  Language: "Idioma",
+  Sections: "Secciones",
+  Feed: "Toma",
+  "Nursing {side}": "Toma de la {side}",
+  "Start {side}": "Empezar por la {side}",
+  "Switch to {side}": "Cambiar a la {side}",
+  "Start on the {side} instead": "Empezar por la {side}",
+  left: "izquierda",
+  right: "derecha",
+  Finish: "Terminar",
+  Resting: "Descanso",
+  "since the last feed": "desde la última toma",
+  "Ended {time}": "Terminó a las {time}",
+  "{side} {time}": "{side} {time}",
+  "Wet diaper": "Pañal mojado",
+  "Dirty diaper": "Pañal sucio",
+  "Wet and dirty diaper": "Pañal mojado y sucio",
+  "Logged: {kind}": "Registrado: {kind}",
+  "Feed saved.": "Toma guardada.",
+  "Feed deleted.": "Toma eliminada.",
+  "That was too short to log.": "Demasiado corta para registrarla.",
+  "Diaper removed.": "Pañal eliminado.",
+  "Log cleared.": "Registro borrado.",
+  "Could not read that backup.": "No se ha podido leer esa copia.",
+  "Backup restored.": "Copia restaurada.",
+  "Could not save. Storage may be full.":
+    "No se ha podido guardar. Puede que el almacenamiento esté lleno.",
+  "Delete every feed and diaper? This cannot be undone.":
+    "¿Borrar todas las tomas y pañales? No se puede deshacer.",
+  "{wet} wet · {dirty} dirty": "{wet} mojados · {dirty} sucios",
+};

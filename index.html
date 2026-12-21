@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Nursing Tracker</title>
+    <meta
+      name="description"
+      content="Offline nursing tracker: one tap per feed, diaper log, no account, no tracking."
+    />
+    <meta name="theme-color" content="#fdf6f0" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+  </head>
+  <body data-state="idle">
+    <main>
+      <!-- FEED -->
+      <div id="view-feed" class="view">
+        <section class="timer">
+          <p class="label" id="state-label">Ready when you are</p>
+          <p class="clock" id="clock">0:00</p>
+          <p class="sub" id="clock-sub">&nbsp;</p>
+          <div class="orb-wrap">
+            <button id="orb" class="orb" type="button">Start left</button>
+          </div>
+          <div class="actions wrap center">
+            <button id="switch" class="soft" type="button" hidden>Switch to right</button>
+            <button id="other-side" class="link" type="button">Start on the right instead</button>
+          </div>
+        </section>
+
+        <div class="card">
+          <h2>Last feed</h2>
+          <p id="last-feed" class="small">
+            <span id="last-when">No feeds yet.</span>
+            <span id="last-sides"></span>
+          </p>
+        </div>
+
+        <div class="card">
+          <h2>Diaper</h2>
+          <div class="actions wrap">
+            <button class="soft" type="button" data-diaper="wet">Wet</button>
+            <button class="soft" type="button" data-diaper="dirty">Dirty</button>
+            <button class="soft" type="button" data-diaper="both">Both</button>
+          </div>
+          <p class="small">Tap what you changed. You can fix it in the log.</p>
+        </div>
+      </div>
+
+      <!-- TODAY -->
+      <div id="view-today" class="view" hidden>
+        <section class="history">
+          <header>
+            <h1>Today</h1>
+            <p class="small" id="today-range">Last 24 hours</p>
+          </header>
+          <div class="stats">
+            <div class="stat">
+              <span class="stat-value" id="stat-feeds">0</span>
+              <span class="stat-label">Feeds</span>
+            </div>
+            <div class="stat">
+              <span class="stat-value" id="stat-time">0m</span>
+              <span class="stat-label">Nursing time</span>
+            </div>
+            <div class="stat">
+              <span class="stat-value" id="stat-gap">–</span>
+              <span class="stat-label">Longest gap</span>
+            </div>
+            <div class="stat">
+              <span class="stat-value" id="stat-diapers">0</span>
+              <span class="stat-label">Diapers</span>
+            </div>
+          </div>
+          <p id="diaper-split" class="small">No diapers yet.</p>
+          <h2>Last 24 hours</h2>
+          <ol id="timeline" class="timeline"></ol>
+          <p id="today-empty" class="empty">
+            Nothing logged yet. Tap the circle when your baby latches.
+          </p>
+        </section>
+      </div>
+
+      <!-- LOG -->
+      <div id="view-log" class="view" hidden>
+        <section class="history">
+          <header>
+            <h1>Log</h1>
+            <div class="actions">
+              <button id="clear" type="button" class="link">Clear all</button>
+            </div>
+          </header>
+          <div class="actions wrap">
+            <button id="add-missed" type="button" class="soft">Add a missed feed</button>
+            <button id="export" type="button" class="link">Export CSV</button>
+            <button id="backup" type="button" class="link">Back up</button>
+            <button id="restore" type="button" class="link">Restore</button>
+            <input id="restore-file" type="file" accept="application/json" hidden />
+          </div>
+          <div id="log" class="log"></div>
+          <p id="log-empty" class="empty">
+            Nothing yet. Every feed and diaper you log shows up here.
+          </p>
+        </section>
+
+        <dialog id="editor" aria-labelledby="editor-title">
+          <form id="editor-form">
+            <h2 id="editor-title">Edit feed</h2>
+            <label>Started <input id="ed-start" type="datetime-local" required /></label>
+            <label>Ended <input id="ed-end" type="datetime-local" /></label>
+            <label id="ed-side-label"
+              >Side
+              <select id="ed-side">
+                <option value="left">Left</option>
+                <option value="right">Right</option>
+                <option value="both">Both sides</option>
+              </select>
+            </label>
+            <label>Note <textarea id="ed-note" rows="2" maxlength="200"></textarea></label>
+            <p id="ed-error" class="notice" role="alert" hidden>
+              Check the times: the end must come after the start.
+            </p>
+            <div class="actions wrap">
+              <button class="soft" type="submit">Save</button>
+              <button id="ed-cancel" class="link" type="button">Cancel</button>
+              <button id="ed-delete" class="link" type="button">Delete</button>
+            </div>
+          </form>
+        </dialog>
+      </div>
+
+      <!-- TIPS -->
+      <div id="view-tips" class="view" hidden>
+        <section class="tips">
+          <header>
+            <h1>Tips</h1>
+            <p class="small">Calm, practical notes for the first weeks.</p>
+          </header>
+
+          <div class="card">
+            <h2>Getting a good latch</h2>
+            <p>
+              Bring your baby to your breast, not your breast to your baby. Chin first, then the
+              nose, and let them open wide before they take the breast.
+            </p>
+            <p>
+              A good latch is not painful after the first few sucks. If it stings the whole feed,
+              break the seal with a clean finger and try again.
+            </p>
+          </div>
+
+          <div class="card">
+            <h2>How often to feed</h2>
+            <p>
+              Newborns feed 8 to 12 times in 24 hours, and often cluster their feeds in the evening.
+              Feed on cue: rooting, hands to mouth and stirring come before crying.
+            </p>
+            <p>
+              In the first weeks, wake a sleepy baby who has gone longer than about 3 hours during
+              the day, or 4 hours at night, unless your midwife says otherwise.
+            </p>
+          </div>
+
+          <div class="card">
+            <h2>Signs your baby is getting enough</h2>
+            <p>
+              Six or more wet diapers a day from around day five, soft yellow stools, and weight
+              back to birth weight by about two weeks. Steady weight gain is the clearest sign.
+            </p>
+          </div>
+
+          <div class="card">
+            <h2>When to call for help</h2>
+            <p>
+              Call your midwife, health visitor or doctor if feeding is painful for days, your baby
+              is hard to wake, feeds for very short or very long stretches, has fewer wet diapers,
+              or seems floppy or unusually fretful.
+            </p>
+            <p>
+              Get urgent help for a baby who is difficult to rouse, has a fever, sunken eyes, a dry
+              mouth, or is not feeding at all.
+            </p>
+          </div>
+
+          <div class="card">
+            <h2>Sources</h2>
+            <ul class="links">
+              <li>
+                <a
+                  href="https://www.who.int/publications/i/item/9789240045989"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >WHO: maternal and newborn care for a positive postnatal experience</a
+                >
+              </li>
+              <li>
+                <a
+                  href="https://www.nice.org.uk/guidance/ng194"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >NICE NG194: postnatal care</a
+                >
+              </li>
+              <li>
+                <a
+                  href="https://www.llli.org/breastfeeding-info/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >La Leche League: breastfeeding information</a
+                >
+              </li>
+              <li>
+                <a
+                  href="https://www.unicef.org.uk/babyfriendly/baby-friendly-resources/relationship-building-resources/off-to-the-best-start/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >UNICEF UK: off to the best start</a
+                >
+              </li>
+            </ul>
+            <p class="small">
+              Links need an internet connection. General information, not medical advice.
+            </p>
+          </div>
+        </section>
+      </div>
+
+      <footer>
+        <p>
+          Not medical advice. Follow your midwife, health visitor or doctor. Everything stays on
+          this device.
+        </p>
+        <p class="lang"><select id="lang" aria-label="Language"></select></p>
+        <p><a href="https://github.com/Uricorn/Nursing-Tracker">Source code</a></p>
+      </footer>
+    </main>
+
+    <nav class="tabs" aria-label="Sections">
+      <button type="button" data-view="feed" aria-current="page">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path
+            d="M12 20s-7.5-4.6-7.5-10.4A4.2 4.2 0 0 1 12 7.1a4.2 4.2 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"
+          /></svg
+        >Feed
+      </button>
+      <button type="button" data-view="today">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <rect x="4" y="5.5" width="16" height="14.5" rx="3.5" />
+          <path d="M8 3.5v3M16 3.5v3M4 10.5h16" /></svg
+        >Today
+      </button>
+      <button type="button" data-view="log">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M6.5 3.5h8l3.5 3.5v13H6.5z" />
+          <path d="M9.5 11.5h5M9.5 15.5h3" /></svg
+        >Log
+      </button>
+      <button type="button" data-view="tips">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M9.5 20.5h5" />
+          <path
+            d="M12 3.5a5.5 5.5 0 0 1 3.2 9.9c-.5.4-.7.8-.7 1.3v.8h-5v-.8c0-.5-.2-.9-.7-1.3A5.5 5.5 0 0 1 12 3.5z"
+          /></svg
+        >Tips
+      </button>
+    </nav>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
