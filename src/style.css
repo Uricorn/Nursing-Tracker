@@ -8,6 +8,8 @@
   --muted: #6a6180;
   --orb-ink: #fff;
   --panel: rgba(255, 255, 255, 0.65);
+  /* A dialog paints its own surface, so the page behind can't read through it. */
+  --dialog: #fffdfa;
   /* A palette sets the ink and the dark versions; the theme picks one. */
   --accent-ink: #8b6fc9;
   --orb-a-ink: #b9a3ee;
@@ -30,6 +32,7 @@
     --ink: #f1ecfa;
     --muted: #b3aac8;
     --panel: rgba(255, 255, 255, 0.08);
+    --dialog: #322d47;
     --accent: var(--accent-dark);
     --orb-a: var(--orb-a-dark);
     --orb-b: var(--orb-b-dark);
@@ -44,6 +47,7 @@
   --ink: #f1ecfa;
   --muted: #b3aac8;
   --panel: rgba(255, 255, 255, 0.08);
+  --dialog: #322d47;
   --accent: var(--accent-dark);
   --orb-a: var(--orb-a-dark);
   --orb-b: var(--orb-b-dark);
@@ -345,7 +349,7 @@ body[data-state="nursing"] .orb-wrap {
   margin-bottom: 0.75rem;
 }
 .panel .small {
-  margin-top: 0.75rem;
+  margin-top: 0.5rem;
 }
 .amount-row {
   display: flex;
@@ -538,10 +542,16 @@ body[data-state="nursing"] .orb-wrap {
   margin-bottom: 0;
 }
 .card > .small {
-  margin-top: 0.7rem;
+  margin-top: 0.5rem;
 }
 .card > .small + p {
-  margin-top: 0.7rem;
+  margin-top: 0.5rem;
+}
+/* A row of choices inside a card keeps its hint close, not a gap of its own. */
+.card > .segmented,
+.card > .palette,
+.card > .amount-row {
+  margin-bottom: 0.5rem;
 }
 .card-head {
   display: flex;
@@ -700,13 +710,18 @@ dialog {
   border: 0;
   border-radius: 1.2rem;
   padding: 1.25rem;
-  background: var(--bg-idle);
+  background: var(--dialog);
   color: var(--ink);
   width: min(26rem, calc(100vw - 2rem));
   box-shadow: 0 1.5rem 3rem rgba(0, 0, 0, 0.25);
 }
+/* The page behind is pushed well back, so its text never reads inside the dialog. */
 dialog::backdrop {
-  background: rgba(20, 16, 30, 0.45);
+  background: rgba(12, 9, 20, 0.62);
+}
+/* A hint in a dialog sits close under the heading it explains. */
+dialog .small {
+  margin-bottom: 0.55rem;
 }
 dialog label {
   display: block;
@@ -769,8 +784,8 @@ a {
 
 /* ---------- footer ---------- */
 footer {
-  margin-top: 2rem;
-  padding-top: 1rem;
+  margin-top: 1.25rem;
+  padding-top: 0.75rem;
   border-top: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
   font-size: 0.85rem;
   color: var(--muted);
