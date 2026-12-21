@@ -2,7 +2,17 @@ import "./style.css";
 import { initViews } from "./views";
 import { getLocale, initI18n, t } from "./i18n";
 import { showToast } from "./toast";
-import { backupJson, decodeCode, download, encodeCode, mergeData, toCsv } from "./share";
+import {
+  backupJson,
+  codeFromHash,
+  decodeCode,
+  download,
+  encodeCode,
+  mergeData,
+  shareLink,
+  toCsv,
+  type Incoming,
+} from "./share";
 import { fromLocalInput, toLocalInput } from "./editor";
 import {
   DAY,
@@ -44,7 +54,16 @@ import {
   type PumpSide,
   type Side,
 } from "./logic";
-import { applyTheme, loadSettings, saveSettings, type Settings, type Theme } from "./settings";
+import {
+  applyPalette,
+  applyTheme,
+  loadSettings,
+  saveSettings,
+  type Clock,
+  type Palette,
+  type Settings,
+  type Theme,
+} from "./settings";
 
 const KEY = "nursing-tracker:v1";
 /** Ignore taps this soon after the last one (double taps). */
@@ -149,8 +168,15 @@ const quickFeed = $<HTMLDialogElement>("quick-feed");
 const quickForm = $<HTMLFormElement>("quick-form");
 const shareDialog = $<HTMLDialogElement>("share-code");
 const shareText = $<HTMLTextAreaElement>("share-text");
+const shareLinkField = $<HTMLInputElement>("share-link");
+const shareLinkRow = $("share-link-row");
+const shareLinkNote = $("share-link-note");
+const shareLinkCopy = $<HTMLButtonElement>("share-link-copy");
 const importDialog = $<HTMLDialogElement>("import-code");
 const importForm = $<HTMLFormElement>("import-form");
+const importHelp = $("import-help");
+const importPreview = $("import-preview");
+const importTextRow = $("import-text-row");
 const importText = $<HTMLTextAreaElement>("import-text");
 const importError = $("import-error");
 
@@ -168,7 +194,12 @@ function forget(id: string): void {
 }
 
 const time = (ms: number): string =>
-  new Date(ms).toLocaleTimeString(getLocale(), { hour: "2-digit", minute: "2-digit" });
+  new Date(ms).toLocaleTimeString(getLocale(), {
+    hour: "2-digit",
+    minute: "2-digit",
+    // "system" keeps the device's own format; the others force one.
+    ...(settings.clock === "system" ? {} : { hour12: settings.clock === "12" }),
+  });
 
 const dayKey = (ms: number): string => {
   const d = new Date(ms);
@@ -484,6 +515,14 @@ function renderSettings(): void {
     .querySelectorAll<HTMLButtonElement>("[data-theme-choice]")
     .forEach((b) =>
       b.setAttribute("aria-pressed", String(b.dataset.themeChoice === settings.theme)),
+    );
+  document
+    .querySelectorAll<HTMLButtonElement>("[data-clock]")
+    .forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.clock === settings.clock)));
+  document
+    .querySelectorAll<HTMLButtonElement>("[data-palette-choice]")
+    .forEach((b) =>
+      b.setAttribute("aria-pressed", String(b.dataset.paletteChoice === settings.palette)),
     );
   keepAwake.checked = settings.keepAwake;
   amountUnit.textContent = settings.units;
@@ -968,11 +1007,22 @@ function sinceFor(range: typeof shareRange): number {
   return midnight.getTime();
 }
 
+/** The link for the code shown now, or null when it is too long for a chat app. */
+function currentLink(): string | null {
+  return shareLink(shareText.value, location.href);
+}
+
 function renderShareCode(): void {
   document.querySelectorAll<HTMLButtonElement>("[data-share-range]").forEach((button) => {
     button.setAttribute("aria-pressed", String(button.dataset.shareRange === shareRange));
   });
   shareText.value = encodeCode(data, sinceFor(shareRange));
+  // A long code makes a link no chat app will keep whole, so the code is sent instead.
+  const link = currentLink();
+  shareLinkField.value = link ?? "";
+  shareLinkRow.hidden = link === null;
+  shareLinkCopy.hidden = link === null;
+  shareLinkNote.hidden = link !== null;
 }
 
 $("share-entries").addEventListener("click", () => {
@@ -1000,10 +1050,26 @@ async function copyCode(): Promise<void> {
 
 $("share-copy").addEventListener("click", () => void copyCode());
 
+async function copyLink(): Promise<void> {
+  const link = currentLink();
+  if (!link) return;
+  try {
+    await navigator.clipboard.writeText(link);
+    showToast(t("Link copied."));
+  } catch {
+    shareLinkField.select();
+    showToast(t("Select the code and copy it."));
+  }
+}
+
+$("share-link-copy").addEventListener("click", () => void copyLink());
+
 $("share-send").addEventListener("click", async () => {
   if (!navigator.share) return void copyCode();
+  // A link opens the app ready to add, which is less to explain than a bare code.
+  const link = currentLink();
   try {
-    await navigator.share({ text: shareText.value });
+    await navigator.share(link ? { text: link } : { text: shareText.value });
   } catch {
     /* the share sheet was dismissed */
   }
@@ -1011,17 +1077,82 @@ $("share-send").addEventListener("click", async () => {
 
 $("share-close").addEventListener("click", () => shareDialog.close());
 
-$("import-entries").addEventListener("click", () => {
-  importText.value = "";
-  importError.hidden = true;
-  importDialog.showModal();
-});
+/** The code a link opened the dialog with, so Add uses it instead of the box. */
+let importLinkCode: string | null = null;
 
-$("import-cancel").addEventListener("click", () => importDialog.close());
+/** What a code holds, in a line the parent can check before adding it. */
+function previewText(incoming: Incoming): string {
+  const counts: string[] = [];
+  const add = (n: number, word: string) => {
+    if (n) counts.push(`${word} ${n}`);
+  };
+  add(incoming.feeds.length, t("Feeds"));
+  add(incoming.diapers.length, t("Diapers"));
+  add(incoming.bottles.length, t("Bottles"));
+  add(incoming.pumps.length, t("Pumps"));
+  const times = [
+    ...incoming.feeds.map((entry) => entry.start),
+    ...incoming.diapers.map((entry) => entry.at),
+    ...incoming.bottles.map((entry) => entry.at),
+    ...incoming.pumps.map((entry) => entry.start),
+  ];
+  const day = (ms: number) =>
+    new Date(ms).toLocaleDateString(getLocale(), { day: "numeric", month: "short" });
+  const from = Math.min(...times);
+  const to = Math.max(...times);
+  return `${counts.join(" · ")} — ${day(from)} ${time(from)} – ${day(to)} ${time(to)}`;
+}
+
+/** Open the add dialog: for a pasted code, or for the one a link carried. */
+function openImport(code: string | null): void {
+  if (importDialog.open) return;
+  importError.hidden = true;
+  importText.value = "";
+  const incoming = code ? decodeCode(code) : null;
+  if (code && !incoming) {
+    clearImportHash();
+    showToast(t("That code could not be read."));
+    return;
+  }
+  const empty =
+    incoming !== null &&
+    incoming.feeds.length +
+      incoming.diapers.length +
+      incoming.bottles.length +
+      incoming.pumps.length ===
+      0;
+  if (code && empty) {
+    clearImportHash();
+    showToast(t("Nothing new in that code."));
+    return;
+  }
+  importLinkCode = incoming ? code : null;
+  importHelp.textContent = incoming
+    ? t("Your partner shared these entries. Add them if you want them in your log.")
+    : t("Paste the code your partner sent. Entries you already have are skipped.");
+  importTextRow.hidden = incoming !== null;
+  importPreview.hidden = incoming === null;
+  if (incoming) importPreview.textContent = previewText(incoming);
+  importDialog.showModal();
+}
+
+/** A link is for one import only: drop it so a reload does not ask again. */
+function clearImportHash(): void {
+  importLinkCode = null;
+  if (location.hash.startsWith("#import="))
+    history.replaceState(null, "", location.pathname + location.search);
+}
+
+$("import-entries").addEventListener("click", () => openImport(null));
+
+$("import-cancel").addEventListener("click", () => {
+  importDialog.close();
+  clearImportHash();
+});
 
 importForm.addEventListener("submit", (event) => {
   event.preventDefault();
-  const incoming = decodeCode(importText.value);
+  const incoming = decodeCode(importLinkCode ?? importText.value);
   if (!incoming) {
     importError.hidden = false;
     return;
@@ -1038,6 +1169,7 @@ importForm.addEventListener("submit", (event) => {
         : t("Added {count} new entries.", { count: merged.added }),
   );
   importDialog.close();
+  clearImportHash();
 });
 
 orb.addEventListener("click", () => {
@@ -1165,6 +1297,27 @@ document.querySelectorAll<HTMLButtonElement>("[data-theme-choice]").forEach((but
   }),
 );
 
+document.querySelectorAll<HTMLButtonElement>("[data-palette-choice]").forEach((button) =>
+  button.addEventListener("click", () => {
+    const palette = (button.dataset.paletteChoice as Palette | undefined) ?? "lavender";
+    if (palette === settings.palette) return;
+    settings = { ...settings, palette };
+    saveSettings(settings);
+    applyPalette(palette);
+    renderSettings();
+  }),
+);
+
+document.querySelectorAll<HTMLButtonElement>("[data-clock]").forEach((button) =>
+  button.addEventListener("click", () => {
+    const clock = (button.dataset.clock as Clock | undefined) ?? "system";
+    if (clock === settings.clock) return;
+    settings = { ...settings, clock };
+    saveSettings(settings);
+    renderAll();
+  }),
+);
+
 keepAwake.addEventListener("change", () => {
   settings = { ...settings, keepAwake: keepAwake.checked };
   saveSettings(settings);
@@ -1187,9 +1340,18 @@ document.addEventListener("langchange", () => renderAll());
 
 bottleAmount.value = amountToInput(settings.bottleMl, settings.units);
 applyTheme(settings.theme);
+applyPalette(settings.palette);
 initViews();
 initI18n();
 renderAll();
+// A shared link carries its code after the #, so the app opens ready to add it.
+// The listener covers a link pasted into a tab that is already open.
+const openSharedLink = (): void => {
+  const code = codeFromHash(location.hash);
+  if (code) openImport(code);
+};
+openSharedLink();
+window.addEventListener("hashchange", openSharedLink);
 holdForTimers();
 
 setInterval(() => {

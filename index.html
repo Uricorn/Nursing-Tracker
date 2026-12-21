@@ -327,8 +327,37 @@
           </div>
 
           <div class="card">
+            <h2>Colour</h2>
+            <div class="palette" role="group" aria-label="Colour">
+              <button type="button" data-palette-choice="lavender" aria-pressed="true">
+                <span class="swatch" aria-hidden="true"></span>Lavender
+              </button>
+              <button type="button" data-palette-choice="mint" aria-pressed="false">
+                <span class="swatch" aria-hidden="true"></span>Mint
+              </button>
+              <button type="button" data-palette-choice="rose" aria-pressed="false">
+                <span class="swatch" aria-hidden="true"></span>Rose
+              </button>
+              <button type="button" data-palette-choice="ocean" aria-pressed="false">
+                <span class="swatch" aria-hidden="true"></span>Ocean
+              </button>
+            </div>
+            <p class="small">Colours the buttons and the timer.</p>
+          </div>
+
+          <div class="card">
             <h2>Language</h2>
             <p class="lang"><select id="lang" aria-label="Language"></select></p>
+          </div>
+
+          <div class="card">
+            <h2>Time</h2>
+            <div class="segmented" role="group" aria-label="Time">
+              <button type="button" data-clock="system" aria-pressed="true">System</button>
+              <button type="button" data-clock="12" aria-pressed="false">12-hour</button>
+              <button type="button" data-clock="24" aria-pressed="false">24-hour</button>
+            </div>
+            <p class="small">Used for the times in your log.</p>
           </div>
 
           <div class="card">
@@ -446,8 +475,15 @@
         <label
           >Code <textarea id="share-text" class="code" dir="ltr" rows="4" readonly></textarea>
         </label>
+        <label id="share-link-row"
+          >Link <input id="share-link" class="code" dir="ltr" readonly />
+        </label>
+        <p id="share-link-note" class="small" hidden>
+          The link is too long to send. Share the code instead.
+        </p>
         <div class="actions wrap">
           <button id="share-copy" class="soft" type="button">Copy</button>
+          <button id="share-link-copy" class="soft" type="button">Copy link</button>
           <button id="share-send" class="soft" type="button">Send</button>
           <button id="share-close" class="link" type="button">Close</button>
         </div>
@@ -456,10 +492,11 @@
       <dialog id="import-code" aria-labelledby="import-title">
         <form id="import-form">
           <h2 id="import-title">Add from partner</h2>
-          <p class="small">
+          <p id="import-help" class="small">
             Paste the code your partner sent. Entries you already have are skipped.
           </p>
-          <label
+          <p id="import-preview" class="small" hidden></p>
+          <label id="import-text-row"
             >Code
             <textarea id="import-text" class="code" dir="ltr" rows="4"></textarea>
           </label>

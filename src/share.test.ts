@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { emptyData, type Data } from "./logic";
-import { decodeCode, encodeCode, mergeData } from "./share";
+import { LINK_LIMIT, codeFromHash, decodeCode, encodeCode, mergeData, shareLink } from "./share";
 
 const NOW = 1_700_000_000_000;
 const HOUR = 3_600_000;
@@ -26,6 +26,55 @@ const sample = (): Data => ({
   pumps: [
     { id: "p1", start: NOW - 5 * HOUR, end: NOW - 5 * HOUR + 15 * 60_000, side: "both", ml: 90 },
   ],
+});
+
+describe("a share link", () => {
+  const base = "https://example.test/nursing/";
+
+  it("carries the code after the #, and gives it back", () => {
+    const code = encodeCode(sample());
+    const link = shareLink(code, base) ?? "";
+    expect(link.startsWith(`${base}#import=NT1:`)).toBe(true);
+    expect(codeFromHash(link.slice(base.length))).toBe(code);
+    expect(decodeCode(codeFromHash(link.slice(base.length)) ?? "")?.feeds).toHaveLength(2);
+  });
+
+  it("replaces an older hash instead of stacking one on it", () => {
+    expect(shareLink("NT1:abc", `${base}#import=NT1:old`)).toBe(`${base}#import=NT1:abc`);
+  });
+
+  it("finds no code in a plain link", () => {
+    expect(codeFromHash("")).toBeNull();
+    expect(codeFromHash("#today")).toBeNull();
+    expect(codeFromHash("#import=")).toBeNull();
+  });
+
+  it("keeps a day of entries under the length a chat app will send", () => {
+    // A busy day: 8 feeds, 8 diapers and 3 bottles, as long ids and timestamps make them.
+    const data = emptyData();
+    for (let i = 0; i < 8; i += 1) {
+      const start = NOW - (i + 1) * HOUR;
+      data.feeds.push({ ...feed(`feed-${i}-${NOW}`, start), end: start + 20 * 60_000 });
+      data.diapers.push({ id: `diaper-${i}-${NOW}`, at: start, kind: "wet" });
+    }
+    for (let i = 0; i < 3; i += 1) {
+      data.bottles.push({ id: `bottle-${i}-${NOW}`, at: NOW - i * HOUR, ml: 120, kind: "formula" });
+    }
+    const link = shareLink(encodeCode(data), base);
+    expect(link).not.toBeNull();
+    expect((link ?? "").length).toBeLessThan(LINK_LIMIT);
+  });
+
+  it("gives no link when the log is too big to send as one", () => {
+    // A fortnight at the same pace is past what a chat app keeps whole.
+    const data = emptyData();
+    for (let i = 0; i < 112; i += 1) {
+      const start = NOW - (i + 1) * HOUR;
+      data.feeds.push({ ...feed(`feed-${i}-${NOW}`, start), end: start + 20 * 60_000 });
+      data.diapers.push({ id: `diaper-${i}-${NOW}`, at: start, kind: "wet" });
+    }
+    expect(shareLink(encodeCode(data), base)).toBeNull();
+  });
 });
 
 describe("the share code", () => {

@@ -9,14 +9,18 @@ describe("stored settings", () => {
   });
 
   it("keeps the choices that were saved", () => {
-    expect(parseSettings('{"units":"oz","theme":"dark","keepAwake":false,"bottleMl":150}')).toEqual(
-      {
-        units: "oz",
-        theme: "dark",
-        keepAwake: false,
-        bottleMl: 150,
-      },
-    );
+    expect(
+      parseSettings(
+        '{"units":"oz","theme":"dark","palette":"mint","keepAwake":false,"bottleMl":150,"clock":"24"}',
+      ),
+    ).toEqual({
+      units: "oz",
+      theme: "dark",
+      palette: "mint",
+      keepAwake: false,
+      bottleMl: 150,
+      clock: "24",
+    });
   });
 
   it("keeps a sensible default bottle size, and rounds it", () => {
@@ -28,6 +32,11 @@ describe("stored settings", () => {
     expect(parseSettings('{"bottleMl":0}').bottleMl).toBe(DEFAULT_SETTINGS.bottleMl);
     expect(parseSettings('{"bottleMl":9000}').bottleMl).toBe(DEFAULT_SETTINGS.bottleMl);
     expect(parseSettings('{"bottleMl":"120"}').bottleMl).toBe(DEFAULT_SETTINGS.bottleMl);
+  });
+
+  it("ignores a colour the app does not offer", () => {
+    expect(parseSettings('{"palette":"neon"}').palette).toBe(DEFAULT_SETTINGS.palette);
+    expect(parseSettings('{"palette":"ocean"}').palette).toBe("ocean");
   });
 
   it("replaces only the fields that make no sense", () => {

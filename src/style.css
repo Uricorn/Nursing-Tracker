@@ -8,9 +8,18 @@
   --muted: #6a6180;
   --orb-ink: #fff;
   --panel: rgba(255, 255, 255, 0.65);
-  --accent: #8b6fc9;
-  --orb-a: #b9a3ee;
-  --orb-b: #8b6fc9;
+  /* A dialog paints its own surface, so the page behind can't read through it. */
+  --dialog: #fffdfa;
+  /* A palette sets the ink and the dark versions; the theme picks one. */
+  --accent-ink: #8b6fc9;
+  --orb-a-ink: #b9a3ee;
+  --orb-b-ink: #8b6fc9;
+  --accent-dark: #b9a3ee;
+  --orb-a-dark: #a68ce0;
+  --orb-b-dark: #6a53ad;
+  --accent: var(--accent-ink);
+  --orb-a: var(--orb-a-ink);
+  --orb-b: var(--orb-b-ink);
   font-family: ui-rounded, "Nunito", "Quicksand", "Segoe UI", system-ui, sans-serif;
 }
 /* The device preference, unless the parent chose light in Settings. */
@@ -23,9 +32,10 @@
     --ink: #f1ecfa;
     --muted: #b3aac8;
     --panel: rgba(255, 255, 255, 0.08);
-    --accent: #b9a3ee;
-    --orb-a: #a68ce0;
-    --orb-b: #6a53ad;
+    --dialog: #322d47;
+    --accent: var(--accent-dark);
+    --orb-a: var(--orb-a-dark);
+    --orb-b: var(--orb-b-dark);
   }
 }
 /* An explicit choice in Settings wins over the device preference. */
@@ -37,9 +47,37 @@
   --ink: #f1ecfa;
   --muted: #b3aac8;
   --panel: rgba(255, 255, 255, 0.08);
-  --accent: #b9a3ee;
-  --orb-a: #a68ce0;
-  --orb-b: #6a53ad;
+  --dialog: #322d47;
+  --accent: var(--accent-dark);
+  --orb-a: var(--orb-a-dark);
+  --orb-b: var(--orb-b-dark);
+}
+/* ---------- colour palettes ----------
+   Lavender is the default in :root; these only replace the tokens, so the
+   theme above still decides between the light and the dark version. */
+:root[data-palette="mint"] {
+  --accent-ink: #2f8f6a;
+  --orb-a-ink: #86d3b6;
+  --orb-b-ink: #2f8f6a;
+  --accent-dark: #7fd8b4;
+  --orb-a-dark: #6cc9a6;
+  --orb-b-dark: #2f7a5c;
+}
+:root[data-palette="rose"] {
+  --accent-ink: #b8517a;
+  --orb-a-ink: #f0a9c0;
+  --orb-b-ink: #b8517a;
+  --accent-dark: #f0a9c0;
+  --orb-a-dark: #e79bb6;
+  --orb-b-dark: #8f4761;
+}
+:root[data-palette="ocean"] {
+  --accent-ink: #3f7fbf;
+  --orb-a-ink: #93c4ea;
+  --orb-b-ink: #3f7fbf;
+  --accent-dark: #93c4ea;
+  --orb-a-dark: #86b8e0;
+  --orb-b-dark: #35618f;
 }
 * {
   box-sizing: border-box;
@@ -254,6 +292,54 @@ body[data-state="nursing"] .orb-wrap {
   color: var(--accent);
 }
 
+/* ---------- colour picker ---------- */
+.palette {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 0 auto 0.9rem;
+}
+.palette button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding-block: 0.4rem;
+  padding-inline: 0.6rem 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+  border-radius: 999px;
+  background: none;
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+.palette button[aria-pressed="true"] {
+  border-color: var(--swatch);
+  background: color-mix(in srgb, var(--swatch) 14%, transparent);
+  color: var(--ink);
+}
+.palette .swatch {
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 50%;
+  background: var(--swatch);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 15%, transparent);
+}
+/* A swatch keeps its own colour, whatever the theme or the chosen palette. */
+.palette [data-palette-choice="lavender"] {
+  --swatch: #8b6fc9;
+}
+.palette [data-palette-choice="mint"] {
+  --swatch: #2f8f6a;
+}
+.palette [data-palette-choice="rose"] {
+  --swatch: #b8517a;
+}
+.palette [data-palette-choice="ocean"] {
+  --swatch: #3f7fbf;
+}
+
 /* ---------- bottle and pump ---------- */
 .panel {
   text-align: center;
@@ -263,7 +349,7 @@ body[data-state="nursing"] .orb-wrap {
   margin-bottom: 0.75rem;
 }
 .panel .small {
-  margin-top: 0.75rem;
+  margin-top: 0.5rem;
 }
 .amount-row {
   display: flex;
@@ -397,17 +483,37 @@ body[data-state="nursing"] .orb-wrap {
   accent-color: var(--accent);
 }
 /* A native select paints its own white field and arrow, which left the light
-   text of the dark theme invisible on it. Give the field the app's colors. */
+   text of the dark theme invisible on it. Draw the field and the arrow with the
+   app's own colours, so no browser substitutes its own. */
+.lang {
+  position: relative;
+}
 .lang select {
   display: block;
   width: 100%;
-  padding: 0.55rem 0.7rem;
+  padding-block: 0.55rem;
+  padding-inline: 0.7rem 2.2rem;
   border-radius: 0.7rem;
   border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
-  background: var(--bg-idle);
+  background-color: var(--panel);
   color: var(--ink);
   font-weight: 600;
+  appearance: none;
   color-scheme: light;
+}
+/* The arrow: two borders turned 45deg, so it takes the theme's muted colour. */
+.lang::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: 1rem;
+  top: 50%;
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-top: -0.35rem;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(45deg);
+  pointer-events: none;
 }
 .lang select option {
   background: var(--bg-idle);
@@ -436,10 +542,16 @@ body[data-state="nursing"] .orb-wrap {
   margin-bottom: 0;
 }
 .card > .small {
-  margin-top: 0.7rem;
+  margin-top: 0.5rem;
 }
 .card > .small + p {
-  margin-top: 0.7rem;
+  margin-top: 0.5rem;
+}
+/* A row of choices inside a card keeps its hint close, not a gap of its own. */
+.card > .segmented,
+.card > .palette,
+.card > .amount-row {
+  margin-bottom: 0.5rem;
 }
 .card-head {
   display: flex;
@@ -598,17 +710,24 @@ dialog {
   border: 0;
   border-radius: 1.2rem;
   padding: 1.25rem;
-  background: var(--bg-idle);
+  background: var(--dialog);
   color: var(--ink);
   width: min(26rem, calc(100vw - 2rem));
   box-shadow: 0 1.5rem 3rem rgba(0, 0, 0, 0.25);
 }
+/* The page behind is pushed well back, so its text never reads inside the dialog. */
 dialog::backdrop {
-  background: rgba(20, 16, 30, 0.45);
+  background: rgba(12, 9, 20, 0.62);
+}
+/* A hint in a dialog sits close under the heading it explains. */
+dialog .small {
+  margin-bottom: 0.55rem;
 }
 dialog label {
   display: block;
-  margin-bottom: 0.75rem;
+  /* The same air above a labelled field as between the groups of a dialog, so a
+     row of chips never sits flush against the field under it. */
+  margin: 0.75rem 0;
   font-weight: 700;
   font-size: 0.95rem;
 }
@@ -667,8 +786,8 @@ a {
 
 /* ---------- footer ---------- */
 footer {
-  margin-top: 2rem;
-  padding-top: 1rem;
+  margin-top: 1.25rem;
+  padding-top: 0.75rem;
   border-top: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
   font-size: 0.85rem;
   color: var(--muted);
