@@ -46,6 +46,8 @@ export const ru: Record<string, string> = {
     "Проверьте время: конец должен быть позже начала.",
   Save: "Сохранить",
   Cancel: "Отмена",
+  Skip: "Пропустить",
+  "Pump cancelled.": "Сцеживание отменено.",
   Delete: "Удалить",
   Tips: "Советы",
   "Calm, practical notes for the first weeks.": "Спокойные практичные заметки на первые недели.",

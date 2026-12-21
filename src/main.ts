@@ -71,6 +71,8 @@ let editingAmount: AmountTarget | null = null;
 let mode: Mode = "nurse";
 let bottleKind: BottleKind = "formula";
 let pumpSide: PumpSide = "left";
+/** A finished pump whose amount the parent skipped, so the prompt stays away. */
+let pumpAmountSkipped: string | null = null;
 /** The quick sheet's choices: the side, how long the feed lasted, and when it ended. */
 let quickSide: Side | "both" = "left";
 let quickMin = 15;
@@ -132,6 +134,9 @@ const pumpAmountRow = $("pump-amount");
 const pumpMl = $<HTMLInputElement>("pump-ml");
 const pumpUnit = $("pump-unit");
 const pumpSave = $<HTMLButtonElement>("pump-save");
+const pumpSkip = $<HTMLButtonElement>("pump-skip");
+const pumpCancelRow = $("pump-cancel-row");
+const pumpCancel = $<HTMLButtonElement>("pump-cancel");
 const lastPumpEl = $("last-pump");
 const keepAwake = $<HTMLInputElement>("keep-awake");
 const lastDiaperEl = $("last-diaper");
@@ -315,6 +320,18 @@ function finishPumping(): void {
   navigator.vibrate?.(30);
 }
 
+/** Drop a pump that was only a test, so nothing is logged. */
+function cancelPumping(): void {
+  const current = activePump(data.pumps);
+  if (!current) return;
+  data.pumps = data.pumps.filter((pump) => pump !== current);
+  save();
+  renderAll();
+  holdForTimers();
+  showToast(t("Pump cancelled."));
+  navigator.vibrate?.(30);
+}
+
 function logBottle(): void {
   const ml = amountToMl(bottleAmount.value, settings.units);
   if (ml === null || ml <= 0) {
@@ -438,14 +455,16 @@ function renderPump(): void {
     pumpClock.textContent = formatDuration(pumpMs(current, now));
     pumpSub.textContent = pumpSideName(current.side);
     pumpOrb.textContent = t("Finish");
+    pumpCancelRow.hidden = false;
     pumpAmountRow.hidden = true;
   } else {
     pumpLabel.textContent = t("Ready to pump");
     pumpClock.textContent = formatDuration(last && last.end !== null ? now - last.end : 0);
     pumpSub.textContent = last ? t("since the last pump") : "\u00a0";
     pumpOrb.textContent = t("Start pumping");
-    // Offer the amount of a pump that finished without one.
-    const awaiting = !!last && last.ml === null;
+    pumpCancelRow.hidden = true;
+    // Offer the amount of a pump that finished without one, unless it was skipped.
+    const awaiting = !!last && last.ml === null && last.id !== pumpAmountSkipped;
     pumpAmountRow.hidden = !awaiting;
     if (awaiting && pumpMl.value === "") pumpMl.value = "";
   }
@@ -1075,6 +1094,16 @@ document.querySelectorAll<HTMLButtonElement>("[data-pump-side]").forEach((button
 pumpOrb.addEventListener("click", () => {
   if (activePump(data.pumps)) finishPumping();
   else startPumping();
+});
+
+pumpCancel.addEventListener("click", cancelPumping);
+
+pumpSkip.addEventListener("click", () => {
+  const last = lastFinishedPump(data.pumps);
+  if (!last) return;
+  pumpAmountSkipped = last.id;
+  pumpMl.value = "";
+  renderPump();
 });
 
 pumpSave.addEventListener("click", () => {

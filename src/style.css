@@ -396,6 +396,31 @@ body[data-state="nursing"] .orb-wrap {
   height: 1.15rem;
   accent-color: var(--accent);
 }
+/* A native select paints its own white field and arrow, which left the light
+   text of the dark theme invisible on it. Give the field the app's colors. */
+.lang select {
+  display: block;
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  border-radius: 0.7rem;
+  border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+  background: var(--bg-idle);
+  color: var(--ink);
+  font-weight: 600;
+  color-scheme: light;
+}
+.lang select option {
+  background: var(--bg-idle);
+  color: var(--ink);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .lang select {
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] .lang select {
+  color-scheme: dark;
+}
 
 /* ---------- cards ---------- */
 .card {
@@ -587,6 +612,10 @@ dialog label {
   font-weight: 700;
   font-size: 0.95rem;
 }
+/* The buttons of a dialog need air above them, not to sit on the last chip row. */
+dialog .actions {
+  margin-top: 1rem;
+}
 dialog input,
 dialog textarea,
 dialog select {
@@ -647,12 +676,6 @@ footer {
 }
 footer p {
   margin: 0 0 0.5rem;
-}
-footer .lang select {
-  padding: 0.35rem 0.6rem;
-  border-radius: 0.6rem;
-  border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
-  background: var(--panel);
 }
 
 /* ---------- bottom tabs ---------- */
