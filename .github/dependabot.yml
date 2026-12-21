@@ -1,0 +1,20 @@
+# Weekly updates, grouped per ecosystem so related bumps arrive as one PR.
+# The Android project is generated on demand, so only npm and Actions are watched.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      npm:
+        patterns: ["*"]
+    ignore:
+      # typescript-eslint peers on typescript <6.1; revisit once it supports 7.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      actions:
+        patterns: ["*"]

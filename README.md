@@ -7,6 +7,14 @@
 A calm nursing tracker for the first months. No account, no ads, no tracking, no internet needed.
 Everything you log stays on your phone.
 
+**[Open the web app](https://uricorn.github.io/Nursing-Tracker/)** · installs as a PWA · also
+available as an Android app
+
+[![Feed tab: resting since the last feed, with the next side ready](docs/screenshots/feed.png)](docs/screenshots/feed.png)
+[![Bottle tab: one tap logs the default bottle size](docs/screenshots/bottle.png)](docs/screenshots/bottle.png)
+[![Today tab: feeds, nursing time, bottles, pumped amount, longest gap and diapers](docs/screenshots/today.png)](docs/screenshots/today.png)
+[![Log tab: every entry for the day, editable and removable](docs/screenshots/log.png)](docs/screenshots/log.png)
+
 ## Why you'll like it
 
 - **Built for one hand and tired eyes.** One big button starts a feed on the breast that is due
@@ -53,6 +61,13 @@ Everything you log stays on your phone.
 
 > **Not medical advice.** Always follow guidance from your midwife, health visitor or doctor.
 
+## Get it
+
+| Platform | How                                                                                                                            |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Web      | [https://uricorn.github.io/Nursing-Tracker/](https://uricorn.github.io/Nursing-Tracker/), then "Add to Home Screen" to install |
+| Android  | Download the APK from [Releases](https://github.com/Uricorn/Nursing-Tracker/releases)                                          |
+
 ## Development
 
 Requires Node 22+.
@@ -72,8 +87,8 @@ string is missing or a `{placeholder}` does not match.
 
 ### Android
 
-The Capacitor config is committed; the native project is generated on demand. Requires JDK 21 and
-the Android SDK.
+The Capacitor config is committed; the native project is generated on demand, and the release
+workflows do the same on CI. Requires JDK 21 and the Android SDK.
 
 ```sh
 npm run android:add                       # once: creates android/
@@ -85,10 +100,12 @@ The app id is `io.github.uricorn.nursingtracker`.
 
 ### CI/CD
 
-| Workflow                                   | When         | What                                |
-| ------------------------------------------ | ------------ | ----------------------------------- |
-| [`ci.yml`](.github/workflows/ci.yml)       | push / PR    | lint, format check, tests, build    |
-| [`pages.yml`](.github/workflows/pages.yml) | push to main | deploys the web app to GitHub Pages |
+| Workflow                                                 | When         | What                                             |
+| -------------------------------------------------------- | ------------ | ------------------------------------------------ |
+| [`ci.yml`](.github/workflows/ci.yml)                     | push / PR    | lint, format check, tests, build                 |
+| [`pages.yml`](.github/workflows/pages.yml)               | push to main | deploys the web app to GitHub Pages              |
+| [`release.yml`](.github/workflows/release.yml)           | tag `v*`     | builds the APK and creates a GitHub release      |
+| [`latest-debug.yml`](.github/workflows/latest-debug.yml) | push to main | rolling debug APK as a `latest-debug` prerelease |
 
 ## License
 
