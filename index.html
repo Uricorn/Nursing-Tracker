@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Nursing Tracker</title>
+    <meta
+      name="description"
+      content="Offline nursing tracker: one tap per feed, diaper log, no account, no tracking."
+    />
+    <meta name="theme-color" content="#fdf6f0" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+  </head>
+  <body data-state="idle">
+    <main>
+      <!-- FEED -->
+      <div id="view-feed" class="view">
+        <div class="segmented" role="group" aria-label="What to log">
+          <button type="button" data-mode="nurse" aria-pressed="true">Nurse</button>
+          <button type="button" data-mode="bottle" aria-pressed="false">Bottle</button>
+          <button type="button" data-mode="pump" aria-pressed="false">Pump</button>
+        </div>
+
+        <section class="timer" id="panel-nurse">
+          <p class="label" id="state-label">Ready when you are</p>
+          <p class="clock" id="clock">0:00</p>
+          <p class="sub" id="clock-sub">&nbsp;</p>
+          <div class="orb-wrap">
+            <button id="orb" class="orb" type="button">Start left</button>
+          </div>
+          <div class="actions wrap center">
+            <button id="switch" class="soft" type="button" hidden>Switch to right</button>
+            <button id="other-side" class="link" type="button">Start on the right instead</button>
+          </div>
+          <button class="link quick-open" type="button" data-quick-open>Log without a timer</button>
+        </section>
+
+        <section class="panel" id="panel-bottle" hidden>
+          <p class="label">Bottle feed</p>
+          <div class="segmented" role="group" aria-label="What is in the bottle">
+            <button type="button" data-bottle-kind="formula" aria-pressed="true">Formula</button>
+            <button type="button" data-bottle-kind="expressed" aria-pressed="false">
+              Expressed milk
+            </button>
+          </div>
+          <div class="stepper">
+            <button id="bottle-minus" class="step" type="button" aria-label="Less">−</button>
+            <span class="stepper-value">
+              <input
+                id="bottle-amount"
+                type="number"
+                inputmode="decimal"
+                min="0"
+                step="10"
+                aria-label="Amount"
+              />
+              <span class="unit" id="bottle-unit"></span>
+            </span>
+            <button id="bottle-plus" class="step" type="button" aria-label="More">+</button>
+          </div>
+          <button id="log-bottle" class="primary" type="button">Log bottle</button>
+          <p class="small" id="last-bottle">No bottles yet.</p>
+        </section>
+
+        <section class="timer" id="panel-pump" hidden>
+          <p class="label" id="pump-label">Ready to pump</p>
+          <p class="clock" id="pump-clock">0:00</p>
+          <p class="sub" id="pump-sub">&nbsp;</p>
+          <div class="segmented" role="group" aria-label="Side">
+            <button type="button" data-pump-side="left" aria-pressed="true">Left</button>
+            <button type="button" data-pump-side="right" aria-pressed="false">Right</button>
+            <button type="button" data-pump-side="both" aria-pressed="false">Both sides</button>
+          </div>
+          <div class="orb-wrap">
+            <button id="pump-orb" class="orb" type="button">Start pumping</button>
+          </div>
+          <div class="amount-row" id="pump-amount" hidden>
+            <label for="pump-ml">How much did you pump?</label>
+            <input id="pump-ml" type="number" inputmode="decimal" min="0" step="10" />
+            <span class="unit" id="pump-unit"></span>
+            <button id="pump-save" class="soft" type="button">Save</button>
+          </div>
+          <p class="small" id="last-pump">No pumps yet.</p>
+        </section>
+
+        <div class="card">
+          <h2>Last feed</h2>
+          <p id="last-feed" class="small">
+            <span id="last-when">No feeds yet.</span>
+            <span id="last-sides"></span>
+          </p>
+        </div>
+
+        <div class="card diaper-card">
+          <div class="card-head">
+            <h2>Diaper</h2>
+            <p class="small" id="last-diaper">No diapers yet.</p>
+          </div>
+          <div class="diaper-actions" role="group" aria-label="Diaper">
+            <button class="diaper-btn" type="button" data-diaper="wet">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path
+                  d="M12 4.5c3.1 3.7 5.2 6.4 5.2 8.7a5.2 5.2 0 0 1-10.4 0c0-2.3 2.1-5 5.2-8.7z"
+                /></svg
+              ><span>Wet</span>
+            </button>
+            <button class="diaper-btn" type="button" data-diaper="dirty">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M5 19h14" />
+                <path d="M6.5 19c0-2.7 2.5-4.8 5.5-4.8s5.5 2.1 5.5 4.8" />
+                <path d="M10 10.2c0-1.1.9-2 2-2s2 .9 2 2" /></svg
+              ><span>Dirty</span>
+            </button>
+            <button class="diaper-btn" type="button" data-diaper="both">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path
+                  d="M9 3.8c2.1 2.5 3.4 4.2 3.4 5.7a3.4 3.4 0 0 1-6.8 0c0-1.5 1.3-3.2 3.4-5.7z"
+                />
+                <path d="M4.5 20.5h15" />
+                <path d="M6 20.5c0-2.5 2.6-4.4 6-4.4s6 1.9 6 4.4" /></svg
+              ><span>Both</span>
+            </button>
+          </div>
+          <p class="small" id="diaper-counts"></p>
+        </div>
+      </div>
+
+      <!-- TODAY -->
+      <div id="view-today" class="view" hidden>
+        <section class="history">
+          <header>
+            <h1>Today</h1>
+            <p class="small" id="today-range">Last 24 hours</p>
+          </header>
+          <div class="stats">
+            <div class="stat">
+              <span class="stat-value" id="stat-feeds">0</span>
+              <span class="stat-label">Feeds</span>
+            </div>
+            <div class="stat">
+              <span class="stat-value" id="stat-time">0m</span>
+              <span class="stat-label">Nursing time</span>
+            </div>
+            <div class="stat">
+              <span class="stat-value" id="stat-bottles">0</span>
+              <span class="stat-label">Bottles</span>
+            </div>
+            <div class="stat">
+              <span class="stat-value" id="stat-pumped">0</span>
+              <span class="stat-label">Pumped</span>
+            </div>
+            <div class="stat">
+              <span class="stat-value" id="stat-gap">–</span>
+              <span class="stat-label">Longest gap</span>
+            </div>
+            <div class="stat">
+              <span class="stat-value" id="stat-diapers">0</span>
+              <span class="stat-label">Diapers</span>
+            </div>
+          </div>
+          <p id="bottle-split" class="small">No bottles yet.</p>
+          <p id="diaper-split" class="small">No diapers yet.</p>
+          <h2>Last 24 hours</h2>
+          <ol id="timeline" class="timeline"></ol>
+          <p id="today-empty" class="empty">
+            Nothing logged yet. Tap the circle when your baby latches.
+          </p>
+        </section>
+      </div>
+
+      <!-- LOG -->
+      <div id="view-log" class="view" hidden>
+        <section class="history">
+          <header>
+            <h1>Log</h1>
+          </header>
+          <div class="actions wrap">
+            <button class="soft" type="button" data-quick-open>Log without a timer</button>
+            <button id="add-missed" type="button" class="soft">Add a missed feed</button>
+          </div>
+          <div id="log" class="log"></div>
+          <p id="log-empty" class="empty">
+            Nothing yet. Every feed and diaper you log shows up here.
+          </p>
+        </section>
+      </div>
+
+      <!-- TIPS -->
+      <div id="view-tips" class="view" hidden>
+        <section class="tips">
+          <header>
+            <h1>Tips</h1>
+            <p class="small">Calm, practical notes for the first weeks.</p>
+          </header>
+
+          <div class="card">
+            <h2>Getting a good latch</h2>
+            <p>
+              Bring your baby to your breast, not your breast to your baby. Chin first, then the
+              nose, and let them open wide before they take the breast.
+            </p>
+            <p>
+              A good latch is not painful after the first few sucks. If it stings the whole feed,
+              break the seal with a clean finger and try again.
+            </p>
+          </div>
+
+          <div class="card">
+            <h2>How often to feed</h2>
+            <p>
+              Newborns feed 8 to 12 times in 24 hours, and often cluster their feeds in the evening.
+              Feed on cue: rooting, hands to mouth and stirring come before crying.
+            </p>
+            <p>
+              In the first weeks, wake a sleepy baby who has gone longer than about 3 hours during
+              the day, or 4 hours at night, unless your midwife says otherwise.
+            </p>
+          </div>
+
+          <div class="card">
+            <h2>Signs your baby is getting enough</h2>
+            <p>
+              Six or more wet diapers a day from around day five, soft yellow stools, and weight
+              back to birth weight by about two weeks. Steady weight gain is the clearest sign.
+            </p>
+          </div>
+
+          <div class="card">
+            <h2>When to call for help</h2>
+            <p>
+              Call your midwife, health visitor or doctor if feeding is painful for days, your baby
+              is hard to wake, feeds for very short or very long stretches, has fewer wet diapers,
+              or seems floppy or unusually fretful.
+            </p>
+            <p>
+              Get urgent help for a baby who is difficult to rouse, has a fever, sunken eyes, a dry
+              mouth, or is not feeding at all.
+            </p>
+          </div>
+
+          <div class="card">
+            <h2>Sources</h2>
+            <ul class="links">
+              <li>
+                <a
+                  href="https://www.who.int/publications/i/item/9789240045989"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >WHO: maternal and newborn care for a positive postnatal experience</a
+                >
+              </li>
+              <li>
+                <a
+                  href="https://www.nice.org.uk/guidance/ng194"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >NICE NG194: postnatal care</a
+                >
+              </li>
+              <li>
+                <a
+                  href="https://www.llli.org/breastfeeding-info/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >La Leche League: breastfeeding information</a
+                >
+              </li>
+              <li>
+                <a
+                  href="https://www.unicef.org.uk/babyfriendly/baby-friendly-resources/relationship-building-resources/off-to-the-best-start/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >UNICEF UK: off to the best start</a
+                >
+              </li>
+            </ul>
+            <p class="small">
+              Links need an internet connection. General information, not medical advice.
+            </p>
+          </div>
+        </section>
+      </div>
+
+      <!-- SETTINGS -->
+      <div id="view-settings" class="view" hidden>
+        <section class="history">
+          <header>
+            <h1>Settings</h1>
+          </header>
+
+          <div class="card">
+            <h2>Units</h2>
+            <div class="segmented" role="group" aria-label="Units">
+              <button type="button" data-units="ml" aria-pressed="true">Millilitres</button>
+              <button type="button" data-units="oz" aria-pressed="false">Fluid ounces</button>
+            </div>
+            <p class="small">Bottles and pumps use this.</p>
+          </div>
+
+          <div class="card">
+            <h2>Bottle</h2>
+            <div class="amount-row">
+              <label for="default-bottle">Default bottle size</label>
+              <input id="default-bottle" type="number" inputmode="decimal" min="0" step="10" />
+              <span class="unit" id="default-bottle-unit"></span>
+            </div>
+            <p class="small">Filled in on the Bottle tab, so one tap logs it.</p>
+          </div>
+
+          <div class="card">
+            <h2>Appearance</h2>
+            <div class="segmented" role="group" aria-label="Theme">
+              <button type="button" data-theme-choice="system" aria-pressed="true">System</button>
+              <button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+              <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+            </div>
+            <label class="check">
+              <input id="keep-awake" type="checkbox" checked />
+              Keep the screen awake while nursing
+            </label>
+          </div>
+
+          <div class="card">
+            <h2>Language</h2>
+            <p class="lang"><select id="lang" aria-label="Language"></select></p>
+          </div>
+
+          <div class="card">
+            <h2>Your data</h2>
+            <div class="actions wrap">
+              <button id="export" type="button" class="soft">Export CSV</button>
+              <button id="backup" type="button" class="soft">Back up</button>
+              <button id="restore" type="button" class="soft">Restore</button>
+              <input id="restore-file" type="file" accept="application/json" hidden />
+            </div>
+            <p class="small">Everything stays on this device. Back up before you change phone.</p>
+            <p><button id="clear" type="button" class="link">Clear all</button></p>
+          </div>
+
+          <div class="card">
+            <h2>Partner</h2>
+            <div class="actions wrap">
+              <button id="share-entries" type="button" class="soft">Share a code</button>
+              <button id="import-entries" type="button" class="soft">Add from partner</button>
+            </div>
+            <p class="small">
+              Send today's entries as a short code, or paste the one your partner sent.
+            </p>
+          </div>
+        </section>
+      </div>
+
+      <dialog id="quick-feed" aria-labelledby="quick-title">
+        <form id="quick-form">
+          <h2 id="quick-title">Log a feed</h2>
+          <p class="small">No timer: pick a side and how long it lasted.</p>
+          <div class="segmented" role="group" aria-label="Side">
+            <button type="button" data-quick-side="left" aria-pressed="true">Left</button>
+            <button type="button" data-quick-side="right" aria-pressed="false">Right</button>
+            <button type="button" data-quick-side="both" aria-pressed="false">Both</button>
+          </div>
+          <p class="field-label">How long?</p>
+          <div class="chips" role="group" aria-label="How long?">
+            <button type="button" data-quick-min="5">5m</button>
+            <button type="button" data-quick-min="10">10m</button>
+            <button type="button" data-quick-min="15" aria-pressed="true">15m</button>
+            <button type="button" data-quick-min="20">20m</button>
+            <button type="button" data-quick-min="30">30m</button>
+          </div>
+          <p class="field-label">Ended</p>
+          <div class="chips" role="group" aria-label="Ended">
+            <button type="button" data-quick-ago="0" aria-pressed="true">Now</button>
+            <button type="button" data-quick-ago="15">15m</button>
+            <button type="button" data-quick-ago="30">30m</button>
+            <button type="button" data-quick-ago="60">1h</button>
+          </div>
+          <div class="actions wrap">
+            <button class="primary" type="submit">Save</button>
+            <button id="quick-cancel" class="link" type="button">Cancel</button>
+            <button id="quick-exact" class="link" type="button">Set exact times</button>
+          </div>
+        </form>
+      </dialog>
+
+      <dialog id="editor" aria-labelledby="editor-title">
+        <form id="editor-form">
+          <h2 id="editor-title">Edit feed</h2>
+          <label>Started <input id="ed-start" type="datetime-local" required /></label>
+          <label>Ended <input id="ed-end" type="datetime-local" /></label>
+          <label id="ed-side-label"
+            >Side
+            <select id="ed-side">
+              <option value="left">Left</option>
+              <option value="right">Right</option>
+              <option value="both">Both sides</option>
+            </select>
+          </label>
+          <label>Note <textarea id="ed-note" rows="2" maxlength="200"></textarea></label>
+          <p id="ed-error" class="notice" role="alert" hidden>
+            Check the times: the end must come after the start.
+          </p>
+          <div class="actions wrap">
+            <button class="soft" type="submit">Save</button>
+            <button id="ed-cancel" class="link" type="button">Cancel</button>
+            <button id="ed-delete" class="link" type="button">Delete</button>
+          </div>
+        </form>
+      </dialog>
+
+      <dialog id="amount-editor" aria-labelledby="amount-title">
+        <form id="amount-form">
+          <h2 id="amount-title">Amount</h2>
+          <p class="small" id="amount-when"></p>
+          <div class="amount-row">
+            <label for="amount-input">Amount</label>
+            <input id="amount-input" type="number" inputmode="decimal" min="0" step="10" required />
+            <span class="unit" id="amount-unit"></span>
+          </div>
+          <p id="amount-error" class="notice" role="alert" hidden>
+            Check the amount: it must be a number.
+          </p>
+          <div class="actions wrap">
+            <button class="soft" type="submit">Save</button>
+            <button id="amount-cancel" class="link" type="button">Cancel</button>
+            <button id="amount-delete" class="link" type="button">Delete</button>
+          </div>
+        </form>
+      </dialog>
+
+      <dialog id="share-code" aria-labelledby="share-title">
+        <h2 id="share-title">Share entries</h2>
+        <p class="small">
+          Send it in a private message. The code holds your log and is not encrypted.
+        </p>
+        <div class="chips" role="group" aria-label="Which entries">
+          <button type="button" data-share-range="today" aria-pressed="true">Today</button>
+          <button type="button" data-share-range="day" aria-pressed="false">Last 24 hours</button>
+          <button type="button" data-share-range="all" aria-pressed="false">Everything</button>
+        </div>
+        <label
+          >Code <textarea id="share-text" class="code" dir="ltr" rows="4" readonly></textarea>
+        </label>
+        <div class="actions wrap">
+          <button id="share-copy" class="soft" type="button">Copy</button>
+          <button id="share-send" class="soft" type="button">Send</button>
+          <button id="share-close" class="link" type="button">Close</button>
+        </div>
+      </dialog>
+
+      <dialog id="import-code" aria-labelledby="import-title">
+        <form id="import-form">
+          <h2 id="import-title">Add from partner</h2>
+          <p class="small">
+            Paste the code your partner sent. Entries you already have are skipped.
+          </p>
+          <label
+            >Code
+            <textarea id="import-text" class="code" dir="ltr" rows="4"></textarea>
+          </label>
+          <p id="import-error" class="notice" role="alert" hidden>That code could not be read.</p>
+          <div class="actions wrap">
+            <button class="soft" type="submit">Add</button>
+            <button id="import-cancel" class="link" type="button">Cancel</button>
+          </div>
+        </form>
+      </dialog>
+
+      <footer>
+        <p>
+          Not medical advice. Follow your midwife, health visitor or doctor. Everything stays on
+          this device.
+        </p>
+        <p><a href="https://github.com/Uricorn/Nursing-Tracker">Source code</a></p>
+      </footer>
+    </main>
+
+    <nav class="tabs" aria-label="Sections">
+      <button type="button" data-view="feed" aria-current="page">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path
+            d="M12 20s-7.5-4.6-7.5-10.4A4.2 4.2 0 0 1 12 7.1a4.2 4.2 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"
+          /></svg
+        >Feed
+      </button>
+      <button type="button" data-view="today">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <rect x="4" y="5.5" width="16" height="14.5" rx="3.5" />
+          <path d="M8 3.5v3M16 3.5v3M4 10.5h16" /></svg
+        >Today
+      </button>
+      <button type="button" data-view="log">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M6.5 3.5h8l3.5 3.5v13H6.5z" />
+          <path d="M9.5 11.5h5M9.5 15.5h3" /></svg
+        >Log
+      </button>
+      <button type="button" data-view="tips">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M9.5 20.5h5" />
+          <path
+            d="M12 3.5a5.5 5.5 0 0 1 3.2 9.9c-.5.4-.7.8-.7 1.3v.8h-5v-.8c0-.5-.2-.9-.7-1.3A5.5 5.5 0 0 1 12 3.5z"
+          /></svg
+        >Tips
+      </button>
+      <button type="button" data-view="settings">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="12" r="3.2" />
+          <path
+            d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6 18 18M18 6l-1.4 1.4M7.4 16.6 6 18"
+          /></svg
+        >Settings
+      </button>
+    </nav>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

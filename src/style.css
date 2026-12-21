@@ -1,0 +1,727 @@
+:root {
+  /* Calm, soft palette: cream, lavender and mint. No red. */
+  --bg-idle: #fdf6f0;
+  --bg-nursing: #efe4fb;
+  --bg-resting: #e4f4ec;
+  --bg-pumping: #e6eef8;
+  --ink: #3d3552;
+  --muted: #6a6180;
+  --orb-ink: #fff;
+  --panel: rgba(255, 255, 255, 0.65);
+  --accent: #8b6fc9;
+  --orb-a: #b9a3ee;
+  --orb-b: #8b6fc9;
+  font-family: ui-rounded, "Nunito", "Quicksand", "Segoe UI", system-ui, sans-serif;
+}
+/* The device preference, unless the parent chose light in Settings. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg-idle: #1d1b2b;
+    --bg-nursing: #2c2342;
+    --bg-resting: #1b3030;
+    --bg-pumping: #1b2432;
+    --ink: #f1ecfa;
+    --muted: #b3aac8;
+    --panel: rgba(255, 255, 255, 0.08);
+    --accent: #b9a3ee;
+    --orb-a: #a68ce0;
+    --orb-b: #6a53ad;
+  }
+}
+/* An explicit choice in Settings wins over the device preference. */
+:root[data-theme="dark"] {
+  --bg-idle: #1d1b2b;
+  --bg-nursing: #2c2342;
+  --bg-resting: #1b3030;
+  --bg-pumping: #1b2432;
+  --ink: #f1ecfa;
+  --muted: #b3aac8;
+  --panel: rgba(255, 255, 255, 0.08);
+  --accent: #b9a3ee;
+  --orb-a: #a68ce0;
+  --orb-b: #6a53ad;
+}
+* {
+  box-sizing: border-box;
+}
+/* A rule like .amount-row { display: flex } would otherwise beat the attribute. */
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--bg-idle);
+  color: var(--ink);
+  transition: background 0.8s ease;
+  padding: calc(env(safe-area-inset-top) + 4px) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+body[data-state="nursing"] {
+  background: var(--bg-nursing);
+}
+body[data-state="resting"] {
+  background: var(--bg-resting);
+}
+body[data-state="pumping"] {
+  background: var(--bg-pumping);
+}
+main {
+  max-width: 30rem;
+  margin: 0 auto;
+  padding: 1rem 1rem 6rem;
+}
+h1,
+h2 {
+  margin: 0 0 0.5rem;
+  line-height: 1.25;
+}
+h1 {
+  font-size: 1.4rem;
+}
+h2 {
+  font-size: 1.05rem;
+  color: var(--muted);
+  font-weight: 700;
+}
+p {
+  margin: 0 0 0.75rem;
+  line-height: 1.55;
+}
+.small {
+  font-size: 0.9rem;
+  color: var(--muted);
+  margin: 0;
+}
+.empty {
+  color: var(--muted);
+  text-align: center;
+  padding: 1.5rem 0;
+}
+button,
+select,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* ---------- the timer ---------- */
+.timer {
+  text-align: center;
+  padding: 1.25rem 0 0.5rem;
+}
+.label {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+.clock {
+  margin: 0.1rem 0;
+  font-size: 4.5rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.sub {
+  margin: 0 0 1rem;
+  color: var(--muted);
+  min-height: 1.5em;
+  font-variant-numeric: tabular-nums;
+}
+.orb-wrap {
+  display: grid;
+  place-items: center;
+  padding: 0.75rem 0 1rem;
+}
+.orb {
+  width: min(62vw, 14rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 0;
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: var(--orb-ink);
+  background: radial-gradient(circle at 35% 30%, var(--orb-a), var(--orb-b));
+  box-shadow:
+    0 0.6rem 2rem color-mix(in srgb, var(--orb-b) 40%, transparent),
+    inset 0 -0.4rem 1rem rgba(0, 0, 0, 0.08);
+  transition: transform 0.15s;
+  padding: 0 1rem;
+  text-wrap: balance;
+}
+.orb:active {
+  transform: scale(0.96);
+}
+body[data-state="nursing"] .orb-wrap {
+  animation: breathe 6s ease-in-out infinite;
+}
+@keyframes breathe {
+  50% {
+    transform: scale(1.03);
+  }
+}
+
+/* ---------- buttons ---------- */
+.actions {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+}
+.actions.wrap {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.actions.center {
+  justify-content: center;
+}
+.soft {
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  background: var(--panel);
+  border-radius: 999px;
+  padding: 0.6rem 1.1rem;
+  font-weight: 700;
+  min-height: 2.75rem;
+}
+.soft:active {
+  transform: scale(0.97);
+}
+.link {
+  border: 0;
+  background: none;
+  padding: 0.4rem 0.2rem;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.del {
+  color: var(--muted);
+  font-size: 1.2rem;
+  line-height: 1;
+  padding: 0 0.35rem;
+  text-decoration: none;
+}
+.primary {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-radius: 999px;
+  padding: 0.9rem 1.2rem;
+  font-weight: 800;
+  font-size: 1.05rem;
+  color: var(--orb-ink);
+  background: linear-gradient(180deg, var(--orb-a), var(--orb-b));
+  box-shadow: 0 0.5rem 1.5rem color-mix(in srgb, var(--orb-b) 30%, transparent);
+}
+.primary:active {
+  transform: scale(0.98);
+}
+
+/* ---------- segmented control ---------- */
+.segmented {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto 0.9rem;
+  padding: 0.25rem;
+  border-radius: 999px;
+  background: var(--panel);
+}
+.segmented button {
+  border: 0;
+  background: none;
+  border-radius: 999px;
+  padding: 0.45rem 0.9rem;
+  min-height: 2.75rem;
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+.segmented button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+}
+
+/* ---------- bottle and pump ---------- */
+.panel {
+  text-align: center;
+  padding: 0.5rem 0 1rem;
+}
+.panel .label {
+  margin-bottom: 0.75rem;
+}
+.panel .small {
+  margin-top: 0.75rem;
+}
+.amount-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 0 0 0.9rem;
+}
+.amount-row label {
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+.amount-row input {
+  width: 6.5rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 0.8rem;
+  border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+  background: var(--panel);
+  font-weight: 700;
+  text-align: center;
+}
+.unit {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+/* The amount with a big -/+ on each side: thumb-sized, one hand. */
+.stepper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  margin: 0 0 1rem;
+}
+.stepper-value {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: 1rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  background: var(--panel);
+}
+.stepper-value input {
+  width: 4.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 1.6rem;
+  font-weight: 800;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  appearance: textfield;
+}
+.stepper-value input::-webkit-outer-spin-button,
+.stepper-value input::-webkit-inner-spin-button {
+  appearance: none;
+  margin: 0;
+}
+.step {
+  width: 3.25rem;
+  height: 3.25rem;
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  background: var(--panel);
+  color: var(--accent);
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.step:active {
+  transform: scale(0.94);
+}
+/* In a log row the same buttons sit smaller, but still thumb-sized. */
+.row-step {
+  display: flex;
+  gap: 0.3rem;
+  flex: none;
+}
+.row-step .step {
+  width: 2.75rem;
+  height: 2.75rem;
+  font-size: 1.15rem;
+}
+
+/* ---------- quick choices ---------- */
+.field-label {
+  font-weight: 700;
+  font-size: 0.95rem;
+  margin: 0.9rem 0 0.4rem;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.chips button {
+  min-height: 2.75rem;
+  padding: 0.5rem 0.95rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  background: var(--panel);
+  font-weight: 700;
+}
+.chips button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--accent);
+}
+.quick-open {
+  margin-top: 0.5rem;
+  font-weight: 700;
+}
+
+/* ---------- settings ---------- */
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+.check input {
+  width: 1.15rem;
+  height: 1.15rem;
+  accent-color: var(--accent);
+}
+
+/* ---------- cards ---------- */
+.card {
+  background: var(--panel);
+  border-radius: 1.1rem;
+  padding: 1rem;
+  margin: 0.9rem 0;
+}
+.card h2 {
+  margin-bottom: 0.4rem;
+}
+.card p:last-child {
+  margin-bottom: 0;
+}
+.card > .small {
+  margin-top: 0.7rem;
+}
+.card > .small + p {
+  margin-top: 0.7rem;
+}
+.card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-bottom: 0.7rem;
+}
+.card-head h2 {
+  margin: 0;
+}
+.card-head .small {
+  text-align: end;
+}
+#last-feed {
+  display: grid;
+  gap: 0.15rem;
+}
+
+/* ---------- diaper: three big tiles in the thumb zone ---------- */
+.diaper-actions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+.diaper-btn {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.35rem;
+  min-height: 5rem;
+  padding: 0.6rem 0.3rem;
+  border-radius: 1rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 0.95rem;
+  transition: transform 0.12s;
+}
+.diaper-btn .icon {
+  width: 1.75rem;
+  height: 1.75rem;
+  color: var(--accent);
+}
+.diaper-btn:active {
+  transform: scale(0.96);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.diaper-card #diaper-counts {
+  margin-top: 0.7rem;
+}
+.diaper-card #diaper-counts:empty {
+  margin: 0;
+}
+
+/* ---------- today ---------- */
+.history header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+.stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+  margin-bottom: 0.6rem;
+}
+.stat {
+  background: var(--panel);
+  border-radius: 1rem;
+  padding: 0.85rem 1rem;
+  display: grid;
+  gap: 0.15rem;
+}
+.stat-value {
+  font-size: 1.6rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+.stat-label {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.timeline li {
+  display: flex;
+  gap: 0.85rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+}
+.timeline li:last-child {
+  border-bottom: 0;
+}
+
+/* ---------- log ---------- */
+.daygroup {
+  margin-bottom: 1.25rem;
+}
+.daygroup h2 {
+  font-size: 0.95rem;
+  margin-bottom: 0.4rem;
+}
+.rows {
+  background: var(--panel);
+  border-radius: 1rem;
+  overflow: hidden;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0.9rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
+  text-align: start;
+}
+.row:last-child {
+  border-bottom: 0;
+}
+.row-main {
+  flex: 1;
+  display: flex;
+  gap: 0.75rem;
+  align-items: baseline;
+  border: 0;
+  background: none;
+  padding: 0;
+  text-align: start;
+}
+.when {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+.what {
+  font-weight: 600;
+  flex: 1;
+}
+.note {
+  display: block;
+  font-weight: 400;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* ---------- dialog ---------- */
+dialog {
+  border: 0;
+  border-radius: 1.2rem;
+  padding: 1.25rem;
+  background: var(--bg-idle);
+  color: var(--ink);
+  width: min(26rem, calc(100vw - 2rem));
+  box-shadow: 0 1.5rem 3rem rgba(0, 0, 0, 0.25);
+}
+dialog::backdrop {
+  background: rgba(20, 16, 30, 0.45);
+}
+dialog label {
+  display: block;
+  margin-bottom: 0.75rem;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+dialog input,
+dialog textarea,
+dialog select {
+  display: block;
+  width: 100%;
+  margin-top: 0.3rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 0.7rem;
+  border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+  background: var(--panel);
+  font-weight: 400;
+}
+/* The share code: one long unbroken line, so it wraps inside the box. */
+.code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  word-break: break-all;
+}
+
+/* Every button in the two partner dialogs keeps the app's thumb-sized target. */
+#share-code .link,
+#import-code .link {
+  min-height: 2.75rem;
+}
+
+.notice {
+  font-size: 0.9rem;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border-radius: 0.7rem;
+  padding: 0.6rem 0.75rem;
+}
+
+/* ---------- tips ---------- */
+.tips .card p {
+  font-size: 0.98rem;
+}
+.links {
+  margin: 0 0 0.75rem;
+  padding-inline-start: 1.1rem;
+}
+.links li {
+  margin-bottom: 0.5rem;
+}
+a {
+  color: var(--accent);
+}
+
+/* ---------- footer ---------- */
+footer {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+  font-size: 0.85rem;
+  color: var(--muted);
+  text-align: center;
+}
+footer p {
+  margin: 0 0 0.5rem;
+}
+footer .lang select {
+  padding: 0.35rem 0.6rem;
+  border-radius: 0.6rem;
+  border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+  background: var(--panel);
+}
+
+/* ---------- bottom tabs ---------- */
+.tabs {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.15rem;
+  padding: 0.4rem 0.4rem calc(0.4rem + env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--bg-idle) 88%, transparent);
+  backdrop-filter: blur(12px);
+  border-top: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+}
+.tabs button {
+  border: 0;
+  background: none;
+  border-radius: 0.9rem;
+  padding: 0.4rem 0.2rem;
+  display: grid;
+  justify-items: center;
+  gap: 0.15rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+.tabs button[aria-current="page"] {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.icon {
+  width: 1.4rem;
+  height: 1.4rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- toast ---------- */
+.toast {
+  position: fixed;
+  inset-inline: 1rem;
+  bottom: calc(4.5rem + env(safe-area-inset-bottom));
+  margin: 0 auto;
+  max-width: 22rem;
+  padding: 0.7rem 1rem;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--bg-idle);
+  font-weight: 700;
+  font-size: 0.92rem;
+  text-align: center;
+  opacity: 0;
+  transform: translateY(0.5rem);
+  pointer-events: none;
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
+}
+.toast[data-show="1"] {
+  opacity: 1;
+  transform: none;
+}
+
+@media (max-width: 360px) {
+  .clock {
+    font-size: 3.8rem;
+  }
+}
