@@ -9,11 +9,25 @@ describe("stored settings", () => {
   });
 
   it("keeps the choices that were saved", () => {
-    expect(parseSettings('{"units":"oz","theme":"dark","keepAwake":false}')).toEqual({
-      units: "oz",
-      theme: "dark",
-      keepAwake: false,
-    });
+    expect(parseSettings('{"units":"oz","theme":"dark","keepAwake":false,"bottleMl":150}')).toEqual(
+      {
+        units: "oz",
+        theme: "dark",
+        keepAwake: false,
+        bottleMl: 150,
+      },
+    );
+  });
+
+  it("keeps a sensible default bottle size, and rounds it", () => {
+    expect(parseSettings('{"bottleMl":90}').bottleMl).toBe(90);
+    expect(parseSettings('{"bottleMl":90.4}').bottleMl).toBe(90);
+  });
+
+  it("ignores a default bottle size no bottle could hold", () => {
+    expect(parseSettings('{"bottleMl":0}').bottleMl).toBe(DEFAULT_SETTINGS.bottleMl);
+    expect(parseSettings('{"bottleMl":9000}').bottleMl).toBe(DEFAULT_SETTINGS.bottleMl);
+    expect(parseSettings('{"bottleMl":"120"}').bottleMl).toBe(DEFAULT_SETTINGS.bottleMl);
   });
 
   it("replaces only the fields that make no sense", () => {

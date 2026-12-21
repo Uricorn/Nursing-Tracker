@@ -8,6 +8,8 @@ import {
   amountToInput,
   amountToMl,
   dayStats,
+  manualFeed,
+  stepAmount,
   emptyData,
   feedMs,
   formatAmount,
@@ -324,6 +326,44 @@ describe("amounts", () => {
     expect(amountToInput(120, "ml")).toBe("120");
     expect(amountToInput(null, "ml")).toBe("");
     expect(amountToInput(120, "oz")).toBe("4.1");
+  });
+
+  it("steps an amount by 10 ml, or half an ounce", () => {
+    expect(stepAmount(120, "ml", 1)).toBe(130);
+    expect(stepAmount(120, "ml", -1)).toBe(110);
+    // 4.1 oz reads as 120 ml, and half an ounce more is 4.6 oz.
+    expect(stepAmount(120, "oz", 1)).toBe(135);
+    expect(formatAmount(stepAmount(120, "oz", 1), "oz")).toBe("4.6 oz");
+  });
+
+  it("never steps below one step or above what an amount may be", () => {
+    expect(stepAmount(10, "ml", -1)).toBe(10);
+    expect(stepAmount(0, "ml", -3)).toBe(10);
+    expect(stepAmount(2990, "ml", 1)).toBe(3000);
+  });
+});
+
+describe("a feed logged without the timer", () => {
+  it("splits the total between the sides", () => {
+    const both = manualFeed(T0, T0 + 20 * MINUTE, "both");
+    expect(both.leftMs).toBe(10 * MINUTE);
+    expect(both.rightMs).toBe(10 * MINUTE);
+    expect(feedMs(both, T0 + 20 * MINUTE)).toBe(20 * MINUTE);
+    expect(both.end).toBe(T0 + 20 * MINUTE);
+    expect(both.sideStart).toBeNull();
+  });
+
+  it("puts a one-sided feed on that side only", () => {
+    const right = manualFeed(T0, T0 + 15 * MINUTE, "right");
+    expect(right.leftMs).toBe(0);
+    expect(right.rightMs).toBe(15 * MINUTE);
+    expect(right.side).toBe("right");
+    expect(suggestSide([right])).toBe("left");
+  });
+
+  it("never produces negative time", () => {
+    const f = manualFeed(T0, T0 - MINUTE, "left");
+    expect(feedMs(f, T0)).toBe(0);
   });
 });
 

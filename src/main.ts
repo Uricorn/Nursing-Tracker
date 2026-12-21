@@ -20,6 +20,7 @@ import {
   lastBottle,
   lastFinishedFeed,
   lastFinishedPump,
+  manualFeed,
   other,
   parseStored,
   pumpMs,
@@ -28,6 +29,7 @@ import {
   sinceLastFeed,
   startFeed,
   startPump,
+  stepAmount,
   stopFeed,
   stopPump,
   suggestSide,
@@ -69,6 +71,10 @@ let editingAmount: AmountTarget | null = null;
 let mode: Mode = "nurse";
 let bottleKind: BottleKind = "formula";
 let pumpSide: PumpSide = "left";
+/** The quick sheet's choices: the side, how long the feed lasted, and when it ended. */
+let quickSide: Side | "both" = "left";
+let quickMin = 15;
+let quickAgo = 0;
 
 const clock = $("clock");
 const label = $("state-label");
@@ -126,6 +132,14 @@ const pumpUnit = $("pump-unit");
 const pumpSave = $<HTMLButtonElement>("pump-save");
 const lastPumpEl = $("last-pump");
 const keepAwake = $<HTMLInputElement>("keep-awake");
+const lastDiaperEl = $("last-diaper");
+const diaperCounts = $("diaper-counts");
+const bottleMinus = $<HTMLButtonElement>("bottle-minus");
+const bottlePlus = $<HTMLButtonElement>("bottle-plus");
+const defaultBottle = $<HTMLInputElement>("default-bottle");
+const defaultBottleUnit = $("default-bottle-unit");
+const quickFeed = $<HTMLDialogElement>("quick-feed");
+const quickForm = $<HTMLFormElement>("quick-form");
 
 const save = (): void => {
   try {
@@ -296,16 +310,25 @@ function logBottle(): void {
     return;
   }
   data.bottles.push({ id: crypto.randomUUID(), at: Date.now(), ml, kind: bottleKind });
-  bottleAmount.value = "";
+  // Back to the default size, ready for the next one-tap bottle.
+  bottleAmount.value = amountToInput(settings.bottleMl, settings.units);
   save();
   renderAll();
   showToast(t("Bottle saved."));
   navigator.vibrate?.(20);
 }
 
+/** The -/+ buttons beside the bottle amount, and on a bottle in the log. */
+function adjustBottleInput(steps: number): void {
+  const current = amountToMl(bottleAmount.value, settings.units) ?? settings.bottleMl;
+  bottleAmount.value = amountToInput(stepAmount(current, settings.units, steps), settings.units);
+  renderBottle();
+}
+
 function logDiaper(kind: DiaperKind): void {
   data.diapers.push({ id: crypto.randomUUID(), at: Date.now(), kind });
   save();
+  renderDiaper();
   renderToday();
   renderLog();
   showToast(t("Logged: {kind}", { kind: diaperName(kind) }));
@@ -364,10 +387,31 @@ function renderFeed(): void {
 
 function renderBottle(): void {
   bottleUnit.textContent = settings.units;
+  const ml = amountToMl(bottleAmount.value, settings.units);
+  // The button says what one tap logs, so the default size is one tap away.
+  logBottleBtn.textContent =
+    ml === null ? t("Log bottle") : t("Log {amount}", { amount: formatAmount(ml, settings.units) });
   const last = lastBottle(data.bottles);
   lastBottleEl.textContent = last
     ? `${bottleName(last.kind)} · ${formatAmount(last.ml, settings.units)} · ${time(last.at)}`
     : t("No bottles yet.");
+}
+
+/** The diaper card: the last change, and how many in the last 24 hours. */
+function renderDiaper(): void {
+  const now = Date.now();
+  const stats = dayStats(data, now);
+  const last = [...data.diapers].sort((a, b) => a.at - b.at).at(-1);
+  lastDiaperEl.textContent = last
+    ? t("Last: {what} · {time} ago", {
+        what: diaperName(last.kind),
+        time: formatSpan(now - last.at),
+      })
+    : t("No diapers yet.");
+  diaperCounts.textContent =
+    stats.diapers === 0
+      ? ""
+      : t("{wet} wet · {dirty} dirty in 24h", { wet: stats.wet, dirty: stats.dirty });
 }
 
 function renderPump(): void {
@@ -411,6 +455,10 @@ function renderSettings(): void {
     );
   keepAwake.checked = settings.keepAwake;
   amountUnit.textContent = settings.units;
+  defaultBottleUnit.textContent = settings.units;
+  // Never rewrite the field while it is being typed in.
+  if (document.activeElement !== defaultBottle)
+    defaultBottle.value = amountToInput(settings.bottleMl, settings.units);
 }
 
 function renderToday(): void {
@@ -494,6 +542,23 @@ function renderLog(): void {
   logEmpty.hidden = all.length > 0;
 }
 
+/** The inline -/+ on a bottle row: adjust the amount without opening anything. */
+function bottleSteps(bottle: Bottle): HTMLElement {
+  const wrap = document.createElement("span");
+  wrap.className = "row-step";
+  for (const dir of [-1, 1]) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "step";
+    button.dataset.bottleStep = String(dir);
+    button.dataset.bottleId = bottle.id;
+    button.setAttribute("aria-label", t(dir < 0 ? "Less" : "More"));
+    button.textContent = dir < 0 ? "−" : "+";
+    wrap.append(button);
+  }
+  return wrap;
+}
+
 function logRow(entry: Entry, now: number): HTMLElement {
   const row = document.createElement("div");
   row.className = "row";
@@ -523,7 +588,7 @@ function logRow(entry: Entry, now: number): HTMLElement {
     what.className = "what";
     what.textContent = `${t("Bottle")} · ${bottleName(bottle.kind)} · ${formatAmount(bottle.ml, settings.units)}`;
     button.append(when, what);
-    row.append(button);
+    row.append(button, bottleSteps(bottle));
   } else if (entry.pump) {
     const pump = entry.pump;
     const button = document.createElement("button");
@@ -561,6 +626,7 @@ function renderAll(): void {
   renderLog();
   renderBottle();
   renderPump();
+  renderDiaper();
   renderSettings();
 }
 
@@ -572,6 +638,9 @@ function setMode(next: Mode): void {
   panelNurse.hidden = next !== "nurse";
   panelBottle.hidden = next !== "bottle";
   panelPump.hidden = next !== "pump";
+  // Coming to the Bottle tab starts from the default size, ready for one tap.
+  if (next === "bottle" && bottleAmount.value === "")
+    bottleAmount.value = amountToInput(settings.bottleMl, settings.units);
   renderAll();
 }
 
@@ -604,18 +673,8 @@ editorForm.addEventListener("submit", (event) => {
     else delete updated.note;
     data.feeds = data.feeds.map((feed) => (feed === editing ? updated : feed));
   } else {
-    const total = end - start;
-    const pick = edSide.value;
-    const feed: Feed = {
-      id: crypto.randomUUID(),
-      start,
-      end,
-      side: pick === "left" ? "left" : "right",
-      sideStart: null,
-      leftMs: pick === "right" ? 0 : pick === "both" ? Math.round(total / 2) : total,
-      rightMs: 0,
-    };
-    feed.rightMs = Math.max(0, total - feed.leftMs);
+    const pick = edSide.value === "left" ? "left" : edSide.value === "both" ? "both" : "right";
+    const feed = manualFeed(start, end, pick);
     if (note) feed.note = note;
     data.feeds.push(feed);
   }
@@ -637,6 +696,79 @@ edDelete.addEventListener("click", () => {
   renderAll();
   showToast(t("Feed deleted."));
   editor.close();
+});
+
+/* ---------- the quick sheet: a feed that was not timed ---------- */
+
+function syncQuick(): void {
+  document
+    .querySelectorAll<HTMLButtonElement>("[data-quick-side]")
+    .forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.quickSide === quickSide)));
+  document
+    .querySelectorAll<HTMLButtonElement>("[data-quick-min]")
+    .forEach((b) =>
+      b.setAttribute("aria-pressed", String(Number(b.dataset.quickMin) === quickMin)),
+    );
+  document
+    .querySelectorAll<HTMLButtonElement>("[data-quick-ago]")
+    .forEach((b) =>
+      b.setAttribute("aria-pressed", String(Number(b.dataset.quickAgo) === quickAgo)),
+    );
+}
+
+function openQuickFeed(): void {
+  syncQuick();
+  quickFeed.showModal();
+}
+
+/** When the feed the sheet describes ended. */
+const quickEnd = (): number => Date.now() - quickAgo * MINUTE;
+
+document
+  .querySelectorAll<HTMLElement>("[data-quick-open]")
+  .forEach((el) => el.addEventListener("click", openQuickFeed));
+
+document.querySelectorAll<HTMLButtonElement>("[data-quick-side]").forEach((button) =>
+  button.addEventListener("click", () => {
+    quickSide = button.dataset.quickSide as Side | "both";
+    syncQuick();
+  }),
+);
+
+document.querySelectorAll<HTMLButtonElement>("[data-quick-min]").forEach((button) =>
+  button.addEventListener("click", () => {
+    quickMin = Number(button.dataset.quickMin) || 15;
+    syncQuick();
+  }),
+);
+
+document.querySelectorAll<HTMLButtonElement>("[data-quick-ago]").forEach((button) =>
+  button.addEventListener("click", () => {
+    quickAgo = Number(button.dataset.quickAgo) || 0;
+    syncQuick();
+  }),
+);
+
+$("quick-cancel").addEventListener("click", () => quickFeed.close());
+
+quickForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const end = quickEnd();
+  data.feeds.push(manualFeed(end - quickMin * MINUTE, end, quickSide));
+  save();
+  renderAll();
+  quickFeed.close();
+  showToast(t("Feed saved."));
+  navigator.vibrate?.(20);
+});
+
+$("quick-exact").addEventListener("click", () => {
+  const end = quickEnd();
+  quickFeed.close();
+  openEditor(null);
+  edStart.value = toLocalInput(end - quickMin * MINUTE);
+  edEnd.value = toLocalInput(end);
+  edSide.value = quickSide;
 });
 
 /** Edit the amount of a bottle or a pump, or delete it. */
@@ -700,6 +832,20 @@ amountDelete.addEventListener("click", () => {
 
 log.addEventListener("click", (event) => {
   const target = event.target as HTMLElement;
+  const stepButton = target.closest<HTMLElement>("[data-bottle-step]");
+  if (stepButton) {
+    const bottle = data.bottles.find((b) => b.id === stepButton.dataset.bottleId);
+    if (bottle) {
+      const steps = Number(stepButton.dataset.bottleStep) || 0;
+      data.bottles = data.bottles.map((b) =>
+        b === bottle ? { ...b, ml: stepAmount(b.ml, settings.units, steps) } : b,
+      );
+      save();
+      renderAll();
+      navigator.vibrate?.(10);
+    }
+    return;
+  }
   const feedButton = target.closest<HTMLElement>("[data-feed]");
   if (feedButton) {
     const feed = data.feeds.find((f) => f.id === feedButton.dataset.feed);
@@ -722,6 +868,7 @@ log.addEventListener("click", (event) => {
   if (removeButton) {
     data.diapers = data.diapers.filter((d) => d.id !== removeButton.dataset.delDiaper);
     save();
+    renderDiaper();
     renderToday();
     renderLog();
     showToast(t("Diaper removed."));
@@ -798,6 +945,9 @@ document.querySelectorAll<HTMLButtonElement>("[data-bottle-kind]").forEach((butt
 );
 
 logBottleBtn.addEventListener("click", logBottle);
+bottleMinus.addEventListener("click", () => adjustBottleInput(-1));
+bottlePlus.addEventListener("click", () => adjustBottleInput(1));
+bottleAmount.addEventListener("input", renderBottle);
 bottleAmount.addEventListener("keydown", (event) => {
   if (event.key === "Enter") {
     event.preventDefault();
@@ -850,11 +1000,31 @@ document
 
 document.querySelectorAll<HTMLButtonElement>("[data-units]").forEach((button) =>
   button.addEventListener("click", () => {
-    settings = { ...settings, units: button.dataset.units === "oz" ? "oz" : "ml" };
+    const units = button.dataset.units === "oz" ? "oz" : "ml";
+    if (units === settings.units) return;
+    // The amount that was typed stays the same; only the unit it shows in changes.
+    const typed = amountToMl(bottleAmount.value, settings.units);
+    settings = { ...settings, units };
     saveSettings(settings);
+    if (typed !== null) bottleAmount.value = amountToInput(typed, units);
     renderAll();
   }),
 );
+
+defaultBottle.addEventListener("change", () => {
+  const ml = amountToMl(defaultBottle.value, settings.units);
+  if (ml === null || ml < 10) {
+    showToast(t("Check the amount: it must be a number."));
+    defaultBottle.value = amountToInput(settings.bottleMl, settings.units);
+    return;
+  }
+  settings = { ...settings, bottleMl: ml };
+  saveSettings(settings);
+  // The Bottle tab now starts from the new default, ready for one tap.
+  bottleAmount.value = amountToInput(ml, settings.units);
+  renderAll();
+  showToast(t("Amount saved."));
+});
 
 document.querySelectorAll<HTMLButtonElement>("[data-theme-choice]").forEach((button) =>
   button.addEventListener("click", () => {
@@ -886,6 +1056,7 @@ document.addEventListener("visibilitychange", () => {
 
 document.addEventListener("langchange", () => renderAll());
 
+bottleAmount.value = amountToInput(settings.bottleMl, settings.units);
 applyTheme(settings.theme);
 initViews();
 initI18n();

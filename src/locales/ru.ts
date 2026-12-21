@@ -142,4 +142,19 @@ export const ru: Record<string, string> = {
   "{amount} in bottles": "{amount} в бутылочках",
   Bottles: "Бутылочки",
   Pumped: "Сцежено",
+  "Log without a timer": "Записать без таймера",
+  "Log {amount}": "Записать {amount}",
+  Less: "Меньше",
+  More: "Больше",
+  "Default bottle size": "Обычный объём бутылочки",
+  "Filled in on the Bottle tab, so one tap logs it.":
+    "Подставляется на вкладке «Бутылочка»: одно нажатие её записывает.",
+  "Log a feed": "Записать кормление",
+  "No timer: pick a side and how long it lasted.":
+    "Без таймера: выберите сторону и сколько это длилось.",
+  "How long?": "Сколько длилось?",
+  Now: "Сейчас",
+  "Set exact times": "Указать точное время",
+  "{wet} wet · {dirty} dirty in 24h": "{wet} мокрых · {dirty} грязных за 24 ч",
+  "Last: {what} · {time} ago": "Последний: {what} · {time} назад",
 };

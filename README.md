@@ -14,8 +14,14 @@ Everything you log stays on your phone.
   resting at a glance.
 - **Answers the real questions.** How long since the last feed, how long each side took, how many
   feeds and diapers in the last 24 hours, and the longest stretch your baby slept between feeds.
-- **Mixed feeding is normal.** Log a bottle of formula or expressed milk, and pump with a timer
-  that keeps the side and the amount. Bottles count as feeds, so the "resting" clock stays honest.
+- **Mixed feeding is normal.** Choose your usual bottle size once: the Bottle tab starts there, one
+  tap logs it, and big -/+ buttons change the amount right there or on the entry in the log. Pump
+  with a timer that keeps the side and the amount. Bottles count as feeds, so the "resting" clock
+  stays honest.
+- **No timer, no problem.** Log a feed you forgot to time in two taps: pick the side, how long it
+  lasted and whether it just ended. Exact times are one tap further.
+- **Diapers in the thumb zone.** Three big tiles (wet, dirty, both) with the last change and the
+  24-hour counts right above them.
 - **Private by design.** Fully offline, no account, no analytics. Nothing is uploaded, ever.
 - **A log you can fix.** Every feed can be edited or deleted, a missed feed added, and the whole
   log exported as CSV or backed up as JSON.
@@ -27,13 +33,17 @@ Everything you log stays on your phone.
 
 - Live nursing timer with the time spent on each side kept separately
 - Suggests the next side by alternating breasts, and remembers a feed across closing the app
-- Bottle feeds: formula or expressed milk, with the amount, logged in one tap
+- A feed logged without the timer: side, duration and when it ended, or the exact times
+- Bottle feeds: formula or expressed milk, a default size you set in Settings, logged in one tap,
+  with the amount adjusted by -/+ in the Bottle tab or inline in the log
 - Pumping: a timer with the side (left, right or both), then the amount it produced
-- One-tap diaper log (wet, dirty, both) that can be removed from the log
+- One-tap diaper tiles (wet, dirty, both) showing the last change and the 24-hour counts, removable
+  from the log
 - Last 24 hours: feeds, nursing time, bottles and their amount, pumped amount, longest gap, diapers
 - A timeline of the last 24 hours and a full log grouped by day; every entry can be fixed or deleted
-- Settings: millilitres or fluid ounces, light/dark/system theme, screen-awake toggle, language,
-  and the data actions (export CSV, back up and restore JSON, clear everything)
+- Settings: millilitres or fluid ounces, the default bottle size, light/dark/system theme,
+  screen-awake toggle, language, and the data actions (export CSV, back up and restore JSON, clear
+  everything)
 - Works offline (service worker on the web), light and dark modes, screen stays awake while nursing
 
 > **Not medical advice.** Always follow guidance from your midwife, health visitor or doctor.

@@ -8,14 +8,24 @@ export interface Settings {
   theme: Theme;
   /** Keep the screen awake while a feed or a pump runs. */
   keepAwake: boolean;
+  /** Amount in ml pre-filled on the Bottle tab, so one tap logs it. */
+  bottleMl: number;
 }
 
-export const DEFAULT_SETTINGS: Settings = { units: "ml", theme: "system", keepAwake: true };
+export const DEFAULT_SETTINGS: Settings = {
+  units: "ml",
+  theme: "system",
+  keepAwake: true,
+  bottleMl: 120,
+};
 
 const KEY = "nursing-tracker:settings:v1";
 
 const isUnits = (v: unknown): v is Units => v === "ml" || v === "oz";
 const isTheme = (v: unknown): v is Theme => v === "system" || v === "light" || v === "dark";
+/** A bottle size that makes sense: whole ml, from 10 ml to 3 l (the same ceiling as an amount). */
+const isBottleMl = (v: unknown): v is number =>
+  typeof v === "number" && Number.isFinite(v) && v >= 10 && v <= 3000;
 
 /** Defensively read stored settings: anything unreadable falls back to the default. */
 export function parseSettings(raw: string | null): Settings {
@@ -32,6 +42,7 @@ export function parseSettings(raw: string | null): Settings {
     units: isUnits(rec.units) ? rec.units : DEFAULT_SETTINGS.units,
     theme: isTheme(rec.theme) ? rec.theme : DEFAULT_SETTINGS.theme,
     keepAwake: typeof rec.keepAwake === "boolean" ? rec.keepAwake : DEFAULT_SETTINGS.keepAwake,
+    bottleMl: isBottleMl(rec.bottleMl) ? Math.round(rec.bottleMl) : DEFAULT_SETTINGS.bottleMl,
   };
 }
 

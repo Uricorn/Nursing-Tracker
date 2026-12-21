@@ -190,6 +190,7 @@ body[data-state="nursing"] .orb-wrap {
   border-radius: 999px;
   padding: 0.6rem 1.1rem;
   font-weight: 700;
+  min-height: 2.75rem;
 }
 .soft:active {
   transform: scale(0.97);
@@ -243,6 +244,7 @@ body[data-state="nursing"] .orb-wrap {
   background: none;
   border-radius: 999px;
   padding: 0.45rem 0.9rem;
+  min-height: 2.75rem;
   font-weight: 700;
   font-size: 0.92rem;
   color: var(--muted);
@@ -289,6 +291,98 @@ body[data-state="nursing"] .orb-wrap {
   font-weight: 700;
 }
 
+/* The amount with a big -/+ on each side: thumb-sized, one hand. */
+.stepper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  margin: 0 0 1rem;
+}
+.stepper-value {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: 1rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  background: var(--panel);
+}
+.stepper-value input {
+  width: 4.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 1.6rem;
+  font-weight: 800;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  appearance: textfield;
+}
+.stepper-value input::-webkit-outer-spin-button,
+.stepper-value input::-webkit-inner-spin-button {
+  appearance: none;
+  margin: 0;
+}
+.step {
+  width: 3.25rem;
+  height: 3.25rem;
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  background: var(--panel);
+  color: var(--accent);
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.step:active {
+  transform: scale(0.94);
+}
+/* In a log row the same buttons sit smaller, but still thumb-sized. */
+.row-step {
+  display: flex;
+  gap: 0.3rem;
+  flex: none;
+}
+.row-step .step {
+  width: 2.75rem;
+  height: 2.75rem;
+  font-size: 1.15rem;
+}
+
+/* ---------- quick choices ---------- */
+.field-label {
+  font-weight: 700;
+  font-size: 0.95rem;
+  margin: 0.9rem 0 0.4rem;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.chips button {
+  min-height: 2.75rem;
+  padding: 0.5rem 0.95rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  background: var(--panel);
+  font-weight: 700;
+}
+.chips button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--accent);
+}
+.quick-open {
+  margin-top: 0.5rem;
+  font-weight: 700;
+}
+
 /* ---------- settings ---------- */
 .check {
   display: flex;
@@ -315,6 +409,60 @@ body[data-state="nursing"] .orb-wrap {
 }
 .card p:last-child {
   margin-bottom: 0;
+}
+.card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-bottom: 0.7rem;
+}
+.card-head h2 {
+  margin: 0;
+}
+.card-head .small {
+  text-align: end;
+}
+#last-feed {
+  display: grid;
+  gap: 0.15rem;
+}
+
+/* ---------- diaper: three big tiles in the thumb zone ---------- */
+.diaper-actions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+.diaper-btn {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.35rem;
+  min-height: 5rem;
+  padding: 0.6rem 0.3rem;
+  border-radius: 1rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 0.95rem;
+  transition: transform 0.12s;
+}
+.diaper-btn .icon {
+  width: 1.75rem;
+  height: 1.75rem;
+  color: var(--accent);
+}
+.diaper-btn:active {
+  transform: scale(0.96);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.diaper-card #diaper-counts {
+  margin-top: 0.7rem;
+}
+.diaper-card #diaper-counts:empty {
+  margin: 0;
 }
 
 /* ---------- today ---------- */

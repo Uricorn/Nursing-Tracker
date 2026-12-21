@@ -142,4 +142,18 @@ export const ar: Record<string, string> = {
   "{amount} in bottles": "{amount} في الزجاجات",
   Bottles: "زجاجات",
   Pumped: "مشفوط",
+  "Log without a timer": "تسجيل بدون مؤقت",
+  "Log {amount}": "تسجيل {amount}",
+  Less: "أقل",
+  More: "أكثر",
+  "Default bottle size": "حجم الزجاجة الافتراضي",
+  "Filled in on the Bottle tab, so one tap logs it.":
+    "يُملأ مسبقًا في تبويب الزجاجة، فتسجّله نقرة واحدة.",
+  "Log a feed": "تسجيل رضعة",
+  "No timer: pick a side and how long it lasted.": "بدون مؤقت: اختاري الجانب ومدة الرضعة.",
+  "How long?": "كم المدة؟",
+  Now: "الآن",
+  "Set exact times": "تحديد أوقات دقيقة",
+  "{wet} wet · {dirty} dirty in 24h": "{wet} مبلل · {dirty} متسخ خلال 24 ساعة",
+  "Last: {what} · {time} ago": "الأخير: {what} · قبل {time}",
 };

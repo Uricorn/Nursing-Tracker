@@ -141,4 +141,18 @@ export const he: Record<string, string> = {
   "{amount} in bottles": "{amount} בבקבוקים",
   Bottles: "בקבוקים",
   Pumped: "נשאב",
+  "Log without a timer": "רישום בלי טיימר",
+  "Log {amount}": "רישום {amount}",
+  Less: "פחות",
+  More: "עוד",
+  "Default bottle size": "גודל בקבוק ברירת מחדל",
+  "Filled in on the Bottle tab, so one tap logs it.":
+    "ממולא מראש בכרטיסיית הבקבוק, כך שהקשה אחת רושמת אותו.",
+  "Log a feed": "רישום האכלה",
+  "No timer: pick a side and how long it lasted.": "בלי טיימר: בוחרים צד וכמה זמן זה נמשך.",
+  "How long?": "כמה זמן?",
+  Now: "עכשיו",
+  "Set exact times": "קביעת זמנים מדויקים",
+  "{wet} wet · {dirty} dirty in 24h": "{wet} רטובים · {dirty} מלוכלכים ב־24 שעות",
+  "Last: {what} · {time} ago": "אחרון: {what} · לפני {time}",
 };

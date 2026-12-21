@@ -34,6 +34,7 @@
             <button id="switch" class="soft" type="button" hidden>Switch to right</button>
             <button id="other-side" class="link" type="button">Start on the right instead</button>
           </div>
+          <button class="link quick-open" type="button" data-quick-open>Log without a timer</button>
         </section>
 
         <section class="panel" id="panel-bottle" hidden>
@@ -44,17 +45,20 @@
               Expressed milk
             </button>
           </div>
-          <div class="amount-row">
-            <label for="bottle-amount">Amount</label>
-            <input
-              id="bottle-amount"
-              type="number"
-              inputmode="decimal"
-              min="0"
-              step="10"
-              placeholder="120"
-            />
-            <span class="unit" id="bottle-unit"></span>
+          <div class="stepper">
+            <button id="bottle-minus" class="step" type="button" aria-label="Less">−</button>
+            <span class="stepper-value">
+              <input
+                id="bottle-amount"
+                type="number"
+                inputmode="decimal"
+                min="0"
+                step="10"
+                aria-label="Amount"
+              />
+              <span class="unit" id="bottle-unit"></span>
+            </span>
+            <button id="bottle-plus" class="step" type="button" aria-label="More">+</button>
           </div>
           <button id="log-bottle" class="primary" type="button">Log bottle</button>
           <p class="small" id="last-bottle">No bottles yet.</p>
@@ -89,14 +93,37 @@
           </p>
         </div>
 
-        <div class="card">
-          <h2>Diaper</h2>
-          <div class="actions wrap">
-            <button class="soft" type="button" data-diaper="wet">Wet</button>
-            <button class="soft" type="button" data-diaper="dirty">Dirty</button>
-            <button class="soft" type="button" data-diaper="both">Both</button>
+        <div class="card diaper-card">
+          <div class="card-head">
+            <h2>Diaper</h2>
+            <p class="small" id="last-diaper">No diapers yet.</p>
           </div>
-          <p class="small">Tap what you changed. You can fix it in the log.</p>
+          <div class="diaper-actions" role="group" aria-label="Diaper">
+            <button class="diaper-btn" type="button" data-diaper="wet">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path
+                  d="M12 4.5c3.1 3.7 5.2 6.4 5.2 8.7a5.2 5.2 0 0 1-10.4 0c0-2.3 2.1-5 5.2-8.7z"
+                /></svg
+              ><span>Wet</span>
+            </button>
+            <button class="diaper-btn" type="button" data-diaper="dirty">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M5 19h14" />
+                <path d="M6.5 19c0-2.7 2.5-4.8 5.5-4.8s5.5 2.1 5.5 4.8" />
+                <path d="M10 10.2c0-1.1.9-2 2-2s2 .9 2 2" /></svg
+              ><span>Dirty</span>
+            </button>
+            <button class="diaper-btn" type="button" data-diaper="both">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path
+                  d="M9 3.8c2.1 2.5 3.4 4.2 3.4 5.7a3.4 3.4 0 0 1-6.8 0c0-1.5 1.3-3.2 3.4-5.7z"
+                />
+                <path d="M4.5 20.5h15" />
+                <path d="M6 20.5c0-2.5 2.6-4.4 6-4.4s6 1.9 6 4.4" /></svg
+              ><span>Both</span>
+            </button>
+          </div>
+          <p class="small" id="diaper-counts"></p>
         </div>
       </div>
 
@@ -150,6 +177,7 @@
             <h1>Log</h1>
           </header>
           <div class="actions wrap">
+            <button class="soft" type="button" data-quick-open>Log without a timer</button>
             <button id="add-missed" type="button" class="soft">Add a missed feed</button>
           </div>
           <div id="log" class="log"></div>
@@ -157,58 +185,6 @@
             Nothing yet. Every feed and diaper you log shows up here.
           </p>
         </section>
-
-        <dialog id="editor" aria-labelledby="editor-title">
-          <form id="editor-form">
-            <h2 id="editor-title">Edit feed</h2>
-            <label>Started <input id="ed-start" type="datetime-local" required /></label>
-            <label>Ended <input id="ed-end" type="datetime-local" /></label>
-            <label id="ed-side-label"
-              >Side
-              <select id="ed-side">
-                <option value="left">Left</option>
-                <option value="right">Right</option>
-                <option value="both">Both sides</option>
-              </select>
-            </label>
-            <label>Note <textarea id="ed-note" rows="2" maxlength="200"></textarea></label>
-            <p id="ed-error" class="notice" role="alert" hidden>
-              Check the times: the end must come after the start.
-            </p>
-            <div class="actions wrap">
-              <button class="soft" type="submit">Save</button>
-              <button id="ed-cancel" class="link" type="button">Cancel</button>
-              <button id="ed-delete" class="link" type="button">Delete</button>
-            </div>
-          </form>
-        </dialog>
-
-        <dialog id="amount-editor" aria-labelledby="amount-title">
-          <form id="amount-form">
-            <h2 id="amount-title">Amount</h2>
-            <p class="small" id="amount-when"></p>
-            <div class="amount-row">
-              <label for="amount-input">Amount</label>
-              <input
-                id="amount-input"
-                type="number"
-                inputmode="decimal"
-                min="0"
-                step="10"
-                required
-              />
-              <span class="unit" id="amount-unit"></span>
-            </div>
-            <p id="amount-error" class="notice" role="alert" hidden>
-              Check the amount: it must be a number.
-            </p>
-            <div class="actions wrap">
-              <button class="soft" type="submit">Save</button>
-              <button id="amount-cancel" class="link" type="button">Cancel</button>
-              <button id="amount-delete" class="link" type="button">Delete</button>
-            </div>
-          </form>
-        </dialog>
       </div>
 
       <!-- TIPS -->
@@ -324,6 +300,16 @@
           </div>
 
           <div class="card">
+            <h2>Bottle</h2>
+            <div class="amount-row">
+              <label for="default-bottle">Default bottle size</label>
+              <input id="default-bottle" type="number" inputmode="decimal" min="0" step="10" />
+              <span class="unit" id="default-bottle-unit"></span>
+            </div>
+            <p class="small">Filled in on the Bottle tab, so one tap logs it.</p>
+          </div>
+
+          <div class="card">
             <h2>Appearance</h2>
             <div class="segmented" role="group" aria-label="Theme">
               <button type="button" data-theme-choice="system" aria-pressed="true">System</button>
@@ -354,6 +340,83 @@
           </div>
         </section>
       </div>
+
+      <dialog id="quick-feed" aria-labelledby="quick-title">
+        <form id="quick-form">
+          <h2 id="quick-title">Log a feed</h2>
+          <p class="small">No timer: pick a side and how long it lasted.</p>
+          <div class="segmented" role="group" aria-label="Side">
+            <button type="button" data-quick-side="left" aria-pressed="true">Left</button>
+            <button type="button" data-quick-side="right" aria-pressed="false">Right</button>
+            <button type="button" data-quick-side="both" aria-pressed="false">Both</button>
+          </div>
+          <p class="field-label">How long?</p>
+          <div class="chips" role="group" aria-label="How long?">
+            <button type="button" data-quick-min="5">5m</button>
+            <button type="button" data-quick-min="10">10m</button>
+            <button type="button" data-quick-min="15" aria-pressed="true">15m</button>
+            <button type="button" data-quick-min="20">20m</button>
+            <button type="button" data-quick-min="30">30m</button>
+          </div>
+          <p class="field-label">Ended</p>
+          <div class="chips" role="group" aria-label="Ended">
+            <button type="button" data-quick-ago="0" aria-pressed="true">Now</button>
+            <button type="button" data-quick-ago="15">15m</button>
+            <button type="button" data-quick-ago="30">30m</button>
+            <button type="button" data-quick-ago="60">1h</button>
+          </div>
+          <div class="actions wrap">
+            <button class="primary" type="submit">Save</button>
+            <button id="quick-cancel" class="link" type="button">Cancel</button>
+            <button id="quick-exact" class="link" type="button">Set exact times</button>
+          </div>
+        </form>
+      </dialog>
+
+      <dialog id="editor" aria-labelledby="editor-title">
+        <form id="editor-form">
+          <h2 id="editor-title">Edit feed</h2>
+          <label>Started <input id="ed-start" type="datetime-local" required /></label>
+          <label>Ended <input id="ed-end" type="datetime-local" /></label>
+          <label id="ed-side-label"
+            >Side
+            <select id="ed-side">
+              <option value="left">Left</option>
+              <option value="right">Right</option>
+              <option value="both">Both sides</option>
+            </select>
+          </label>
+          <label>Note <textarea id="ed-note" rows="2" maxlength="200"></textarea></label>
+          <p id="ed-error" class="notice" role="alert" hidden>
+            Check the times: the end must come after the start.
+          </p>
+          <div class="actions wrap">
+            <button class="soft" type="submit">Save</button>
+            <button id="ed-cancel" class="link" type="button">Cancel</button>
+            <button id="ed-delete" class="link" type="button">Delete</button>
+          </div>
+        </form>
+      </dialog>
+
+      <dialog id="amount-editor" aria-labelledby="amount-title">
+        <form id="amount-form">
+          <h2 id="amount-title">Amount</h2>
+          <p class="small" id="amount-when"></p>
+          <div class="amount-row">
+            <label for="amount-input">Amount</label>
+            <input id="amount-input" type="number" inputmode="decimal" min="0" step="10" required />
+            <span class="unit" id="amount-unit"></span>
+          </div>
+          <p id="amount-error" class="notice" role="alert" hidden>
+            Check the amount: it must be a number.
+          </p>
+          <div class="actions wrap">
+            <button class="soft" type="submit">Save</button>
+            <button id="amount-cancel" class="link" type="button">Cancel</button>
+            <button id="amount-delete" class="link" type="button">Delete</button>
+          </div>
+        </form>
+      </dialog>
 
       <footer>
         <p>

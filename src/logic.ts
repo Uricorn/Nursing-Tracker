@@ -259,6 +259,20 @@ export function formatAmount(ml: number, units: Units): string {
   return `${Number((ml / ML_PER_OZ).toFixed(1))} oz`;
 }
 
+/** One press of the -/+ buttons: 10 ml, or half an ounce. */
+export const amountStep = (units: Units): number =>
+  units === "oz" ? Math.round(ML_PER_OZ / 2) : 10;
+
+/**
+ * The amount after pressing -/+ `steps` times, in the current unit's natural
+ * step. Never below one step (a bottle of nothing is a typo) and never above
+ * what `amountToMl` accepts.
+ */
+export function stepAmount(ml: number, units: Units, steps: number): number {
+  const step = amountStep(units);
+  return Math.max(step, Math.min(3000, Math.round(ml + steps * step)));
+}
+
 /** The stored ml as the text an amount input should show, in the current unit. */
 export const amountToInput = (ml: number | null, units: Units): string =>
   ml === null ? "" : units === "oz" ? (ml / ML_PER_OZ).toFixed(1) : String(Math.round(ml));
@@ -274,6 +288,25 @@ export function amountToMl(value: string, units: Units): number | null {
   const max = units === "oz" ? 100 : 3000;
   if (!Number.isFinite(n) || n < 0 || n > max) return null;
   return Math.round(units === "oz" ? n * ML_PER_OZ : n);
+}
+
+/**
+ * A feed that was logged without the timer (the quick sheet): the total is split
+ * between the sides. A feed on both sides counts as ending on the right, so the
+ * next feed is suggested on the left.
+ */
+export function manualFeed(start: number, end: number, side: Side | "both"): Feed {
+  const total = Math.max(0, end - start);
+  const leftMs = side === "right" ? 0 : side === "both" ? Math.round(total / 2) : total;
+  return {
+    id: crypto.randomUUID(),
+    start,
+    end,
+    side: side === "left" ? "left" : "right",
+    sideStart: null,
+    leftMs,
+    rightMs: Math.max(0, total - leftMs),
+  };
 }
 
 /**

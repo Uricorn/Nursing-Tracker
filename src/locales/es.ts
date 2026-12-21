@@ -144,4 +144,18 @@ export const es: Record<string, string> = {
   "{amount} in bottles": "{amount} en biberones",
   Bottles: "Biberones",
   Pumped: "Extraído",
+  "Log without a timer": "Registrar sin temporizador",
+  "Log {amount}": "Registrar {amount}",
+  Less: "Menos",
+  More: "Más",
+  "Default bottle size": "Tamaño de biberón habitual",
+  "Filled in on the Bottle tab, so one tap logs it.":
+    "Se rellena en la pestaña Biberón, y un toque lo registra.",
+  "Log a feed": "Registrar una toma",
+  "No timer: pick a side and how long it lasted.": "Sin temporizador: elige el lado y cuánto duró.",
+  "How long?": "¿Cuánto duró?",
+  Now: "Ahora",
+  "Set exact times": "Poner horas exactas",
+  "{wet} wet · {dirty} dirty in 24h": "{wet} mojados · {dirty} sucios en 24 h",
+  "Last: {what} · {time} ago": "Último: {what} · hace {time}",
 };
