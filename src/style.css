@@ -725,7 +725,9 @@ dialog .small {
 }
 dialog label {
   display: block;
-  margin-bottom: 0.75rem;
+  /* The same air above a labelled field as between the groups of a dialog, so a
+     row of chips never sits flush against the field under it. */
+  margin: 0.75rem 0;
   font-weight: 700;
   font-size: 0.95rem;
 }
