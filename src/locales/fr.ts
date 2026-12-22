@@ -202,4 +202,10 @@ export const fr: Record<string, string> = {
   "Added 1 new entry.": "1 nouvelle entrée ajoutée.",
   "Added {count} new entries.": "{count} nouvelles entrées ajoutées.",
   "Nothing new in that code.": "Rien de nouveau dans ce code.",
+  "Edit entry": "Modifier l'entrée",
+  "Add an entry": "Ajouter une entrée",
+  Type: "Type",
+  At: "À",
+  "Entry saved.": "Entrée enregistrée.",
+  "Entry deleted.": "Entrée supprimée.",
 };

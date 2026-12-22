@@ -201,4 +201,10 @@ export const es: Record<string, string> = {
   "Added 1 new entry.": "Se añadió 1 registro nuevo.",
   "Added {count} new entries.": "Se añadieron {count} registros nuevos.",
   "Nothing new in that code.": "No hay nada nuevo en ese código.",
+  "Edit entry": "Editar entrada",
+  "Add an entry": "Añadir una entrada",
+  Type: "Tipo",
+  At: "A las",
+  "Entry saved.": "Entrada guardada.",
+  "Entry deleted.": "Entrada eliminada.",
 };
