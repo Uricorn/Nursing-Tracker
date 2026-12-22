@@ -17,7 +17,10 @@
   call in `src/main.ts` / `src/i18n.ts`), `src/i18n.test.ts` fails until every file in
   `src/locales/` has that exact key with the same `{placeholders}`.
 - `public/icon-192.png` and `icon-512.png` are generated: edit `scripts/generate-icons.mjs` and run
-  `npm run icons`. `public/icon.svg` is hand-written and must keep the same shapes.
+  `npm run icons`. `public/icon.svg` is hand-written and must keep the same shapes. The artwork
+  itself lives in `scripts/icon-art.mjs`, which the Android launcher icons also render from:
+  `npm run android:add` runs `scripts/generate-android-icons.mjs` right after `cap add android`,
+  because the generated Android project otherwise carries Capacitor's default logo.
 - `public/sw.js` is a template: `__BUILD__` and `__ASSETS__` are replaced by the Vite build. It is
   registered only in production builds, so the dev server never serves stale modules.
 - There is no `android/` project committed. `capacitor.config.ts` plus `npm run android:add`

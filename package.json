@@ -15,7 +15,8 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
     "icons": "node scripts/generate-icons.mjs",
-    "android:add": "cap add android",
+    "android:add": "cap add android && node scripts/generate-android-icons.mjs",
+    "android:icons": "node scripts/generate-android-icons.mjs",
     "android:sync": "npm run build && cap sync android"
   },
   "devDependencies": {
