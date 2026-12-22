@@ -482,6 +482,10 @@ body[data-state="nursing"] .orb-wrap {
   height: 1.15rem;
   accent-color: var(--accent);
 }
+/* A second control in a card is its own setting, not a hint under the one above. */
+.card > .check {
+  margin-top: 0.75rem;
+}
 /* A native select paints its own white field and arrow, which left the light
    text of the dark theme invisible on it. Draw the field and the arrow with the
    app's own colours, so no browser substitutes its own. */
@@ -615,6 +619,18 @@ body[data-state="nursing"] .orb-wrap {
   justify-content: space-between;
   gap: 0.75rem;
   margin-bottom: 0.75rem;
+}
+/* The summary lines under the stats are separate facts, so they keep a line of
+   air between them, and the timeline heading below them needs its own gap. */
+.history > .small + .small {
+  margin-top: 0.3rem;
+}
+.history > h2 {
+  margin-top: 1.25rem;
+}
+/* The log's buttons need air under them before the first day's rows. */
+.history > .actions {
+  margin-bottom: 1rem;
 }
 .stats {
   display: grid;
