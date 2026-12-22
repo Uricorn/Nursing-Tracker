@@ -198,4 +198,10 @@ export const he: Record<string, string> = {
   "Added 1 new entry.": "נוספה רשומה חדשה.",
   "Added {count} new entries.": "נוספו {count} רשומות חדשות.",
   "Nothing new in that code.": "אין שום דבר חדש בקוד הזה.",
+  "Edit entry": "עריכת רשומה",
+  "Add an entry": "הוספת רשומה",
+  Type: "סוג",
+  At: "בשעה",
+  "Entry saved.": "הרשומה נשמרה.",
+  "Entry deleted.": "הרשומה נמחקה.",
 };

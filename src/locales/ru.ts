@@ -200,4 +200,10 @@ export const ru: Record<string, string> = {
   "Added 1 new entry.": "Добавлена 1 новая запись.",
   "Added {count} new entries.": "Добавлено новых записей: {count}.",
   "Nothing new in that code.": "В этом коде нет ничего нового.",
+  "Edit entry": "Изменить запись",
+  "Add an entry": "Добавить запись",
+  Type: "Тип",
+  At: "Время",
+  "Entry saved.": "Запись сохранена.",
+  "Entry deleted.": "Запись удалена.",
 };

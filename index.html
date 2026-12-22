@@ -417,47 +417,69 @@
         </form>
       </dialog>
 
-      <dialog id="editor" aria-labelledby="editor-title">
-        <form id="editor-form">
-          <h2 id="editor-title">Edit feed</h2>
-          <label>Started <input id="ed-start" type="datetime-local" required /></label>
-          <label>Ended <input id="ed-end" type="datetime-local" /></label>
-          <label id="ed-side-label"
+      <dialog id="entry-editor" aria-labelledby="entry-title">
+        <form id="entry-form">
+          <h2 id="entry-title">Edit entry</h2>
+          <div class="segmented" role="group" aria-label="Type">
+            <button type="button" data-entry-type="feed" aria-pressed="true">Feed</button>
+            <button type="button" data-entry-type="bottle" aria-pressed="false">Bottle</button>
+            <button type="button" data-entry-type="pump" aria-pressed="false">Pump</button>
+            <button type="button" data-entry-type="diaper" aria-pressed="false">Diaper</button>
+          </div>
+          <label id="entry-started-row"
+            >Started <input id="entry-start" type="datetime-local" required
+          /></label>
+          <label id="entry-at-row" hidden>At <input id="entry-at" type="datetime-local" /></label>
+          <label id="entry-ended-row">Ended <input id="entry-end" type="datetime-local" /></label>
+          <label id="entry-side-row"
             >Side
-            <select id="ed-side">
+            <select id="entry-side">
               <option value="left">Left</option>
               <option value="right">Right</option>
               <option value="both">Both sides</option>
             </select>
           </label>
-          <label>Note <textarea id="ed-note" rows="2" maxlength="200"></textarea></label>
-          <p id="ed-error" class="notice" role="alert" hidden>
+          <label id="entry-pump-side-row" hidden
+            >Side
+            <select id="entry-pump-side">
+              <option value="left">Left</option>
+              <option value="right">Right</option>
+              <option value="both">Both sides</option>
+            </select>
+          </label>
+          <label id="entry-bottle-kind-row" hidden
+            >Bottle
+            <select id="entry-bottle-kind">
+              <option value="formula">Formula</option>
+              <option value="expressed">Expressed milk</option>
+            </select>
+          </label>
+          <label id="entry-diaper-kind-row" hidden
+            >Diaper
+            <select id="entry-diaper-kind">
+              <option value="wet">Wet diaper</option>
+              <option value="dirty">Dirty diaper</option>
+              <option value="both">Wet and dirty diaper</option>
+            </select>
+          </label>
+          <div id="entry-amount-row" class="amount-row" hidden>
+            <label for="entry-amount">Amount</label>
+            <input id="entry-amount" type="number" inputmode="decimal" min="0" step="10" />
+            <span class="unit" id="entry-amount-unit"></span>
+          </div>
+          <label id="entry-note-row"
+            >Note <textarea id="entry-note" rows="2" maxlength="200"></textarea>
+          </label>
+          <p id="entry-error" class="notice" role="alert" hidden>
             Check the times: the end must come after the start.
           </p>
-          <div class="actions wrap">
-            <button class="soft" type="submit">Save</button>
-            <button id="ed-cancel" class="link" type="button">Cancel</button>
-            <button id="ed-delete" class="link" type="button">Delete</button>
-          </div>
-        </form>
-      </dialog>
-
-      <dialog id="amount-editor" aria-labelledby="amount-title">
-        <form id="amount-form">
-          <h2 id="amount-title">Amount</h2>
-          <p class="small" id="amount-when"></p>
-          <div class="amount-row">
-            <label for="amount-input">Amount</label>
-            <input id="amount-input" type="number" inputmode="decimal" min="0" step="10" required />
-            <span class="unit" id="amount-unit"></span>
-          </div>
-          <p id="amount-error" class="notice" role="alert" hidden>
+          <p id="entry-amount-error" class="notice" role="alert" hidden>
             Check the amount: it must be a number.
           </p>
           <div class="actions wrap">
             <button class="soft" type="submit">Save</button>
-            <button id="amount-cancel" class="link" type="button">Cancel</button>
-            <button id="amount-delete" class="link" type="button">Delete</button>
+            <button id="entry-cancel" class="link" type="button">Cancel</button>
+            <button id="entry-delete" class="link" type="button">Delete</button>
           </div>
         </form>
       </dialog>

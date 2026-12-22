@@ -199,4 +199,10 @@ export const ar: Record<string, string> = {
   "Added 1 new entry.": "أُضيف سجل جديد واحد.",
   "Added {count} new entries.": "أُضيفت {count} سجلات جديدة.",
   "Nothing new in that code.": "لا جديد في هذا الرمز.",
+  "Edit entry": "تعديل الإدخال",
+  "Add an entry": "إضافة إدخال",
+  Type: "النوع",
+  At: "الساعة",
+  "Entry saved.": "تم حفظ الإدخال.",
+  "Entry deleted.": "تم حذف الإدخال.",
 };

@@ -72,8 +72,7 @@ const DEBOUNCE_MS = 400;
 const MIN_FEED_MS = 5000;
 
 type Mode = "nurse" | "bottle" | "pump";
-/** A bottle or a pump whose amount is open in the amount editor. */
-type AmountTarget = { bottle: Bottle } | { pump: Pump };
+type EntryType = "feed" | "bottle" | "pump" | "diaper";
 
 const $ = <T extends HTMLElement>(id: string): T => {
   const el = document.getElementById(id);
@@ -84,9 +83,22 @@ const $ = <T extends HTMLElement>(id: string): T => {
 let data: Data = parseStored(localStorage.getItem(KEY));
 let settings: Settings = loadSettings();
 let lastTap = 0;
-/** The feed open in the editor, or null when adding a missed one. */
-let editing: Feed | null = null;
-let editingAmount: AmountTarget | null = null;
+/** What the entry editor holds: the entry it started from, and the fields being changed. */
+interface EntryDraft {
+  /** The id of the entry being changed, or null for a new one. */
+  id: string | null;
+  type: EntryType;
+  start: number;
+  end: number | null;
+  side: Side | "both";
+  pumpSide: PumpSide;
+  bottleKind: BottleKind;
+  diaperKind: DiaperKind;
+  ml: number | null;
+  note: string;
+}
+let editingEntry: Entry | null = null;
+let draft: EntryDraft | null = null;
 let mode: Mode = "nurse";
 let bottleKind: BottleKind = "formula";
 let pumpSide: PumpSide = "left";
@@ -119,25 +131,34 @@ const timeline = $<HTMLOListElement>("timeline");
 const todayEmpty = $("today-empty");
 const log = $("log");
 const logEmpty = $("log-empty");
-const editor = $<HTMLDialogElement>("editor");
-const editorTitle = $("editor-title");
-const editorForm = $<HTMLFormElement>("editor-form");
-const edStart = $<HTMLInputElement>("ed-start");
-const edEnd = $<HTMLInputElement>("ed-end");
-const edNote = $<HTMLTextAreaElement>("ed-note");
-const edSide = $<HTMLSelectElement>("ed-side");
-const edSideLabel = $("ed-side-label");
-const edError = $("ed-error");
-const edDelete = $<HTMLButtonElement>("ed-delete");
+const entryEditor = $<HTMLDialogElement>("entry-editor");
+const entryForm = $<HTMLFormElement>("entry-form");
+const entryTitle = $("entry-title");
+const entryStart = $<HTMLInputElement>("entry-start");
+const entryAt = $<HTMLInputElement>("entry-at");
+const entryEnd = $<HTMLInputElement>("entry-end");
+const entrySide = $<HTMLSelectElement>("entry-side");
+const entryPumpSide = $<HTMLSelectElement>("entry-pump-side");
+const entryBottleKind = $<HTMLSelectElement>("entry-bottle-kind");
+const entryDiaperKind = $<HTMLSelectElement>("entry-diaper-kind");
+const entryAmount = $<HTMLInputElement>("entry-amount");
+const entryAmountUnit = $("entry-amount-unit");
+const entryNote = $<HTMLTextAreaElement>("entry-note");
+const entryError = $("entry-error");
+const entryAmountError = $("entry-amount-error");
+const entryDelete = $<HTMLButtonElement>("entry-delete");
+const entryRows = {
+  started: $("entry-started-row"),
+  at: $("entry-at-row"),
+  ended: $("entry-ended-row"),
+  side: $("entry-side-row"),
+  pumpSide: $("entry-pump-side-row"),
+  bottleKind: $("entry-bottle-kind-row"),
+  diaperKind: $("entry-diaper-kind-row"),
+  amount: $("entry-amount-row"),
+  note: $("entry-note-row"),
+};
 const restoreFile = $<HTMLInputElement>("restore-file");
-const amountEditor = $<HTMLDialogElement>("amount-editor");
-const amountForm = $<HTMLFormElement>("amount-form");
-const amountTitle = $("amount-title");
-const amountWhen = $("amount-when");
-const amountInput = $<HTMLInputElement>("amount-input");
-const amountUnit = $("amount-unit");
-const amountError = $("amount-error");
-const amountDelete = $<HTMLButtonElement>("amount-delete");
 const panelNurse = $("panel-nurse");
 const panelBottle = $("panel-bottle");
 const panelPump = $("panel-pump");
@@ -525,7 +546,6 @@ function renderSettings(): void {
       b.setAttribute("aria-pressed", String(b.dataset.paletteChoice === settings.palette)),
     );
   keepAwake.checked = settings.keepAwake;
-  amountUnit.textContent = settings.units;
   defaultBottleUnit.textContent = settings.units;
   // Never rewrite the field while it is being typed in.
   if (document.activeElement !== defaultBottle)
@@ -676,17 +696,22 @@ function logRow(entry: Entry, now: number): HTMLElement {
     row.append(button);
   } else if (entry.diaper) {
     const diaper = entry.diaper;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "row-main";
+    button.dataset.diaperEntry = diaper.id;
     when.textContent = time(diaper.at);
     const what = document.createElement("span");
     what.className = "what";
     what.textContent = diaperName(diaper.kind);
+    button.append(when, what);
     const remove = document.createElement("button");
     remove.type = "button";
     remove.className = "link del";
     remove.dataset.delDiaper = diaper.id;
     remove.setAttribute("aria-label", t("Delete"));
     remove.textContent = "×";
-    row.append(when, what, remove);
+    row.append(button, remove);
   }
   return row;
 }
@@ -715,59 +740,224 @@ function setMode(next: Mode): void {
   renderAll();
 }
 
-function openEditor(feed: Feed | null): void {
-  editing = feed;
-  editorTitle.textContent = feed ? t("Edit feed") : t("Add a feed");
-  edStart.value = toLocalInput(feed ? feed.start : Date.now() - 10 * MINUTE);
-  edEnd.value = toLocalInput(feed && feed.end !== null ? feed.end : Date.now());
-  edNote.value = feed?.note ?? "";
-  edSideLabel.hidden = feed !== null;
-  edSide.value = feed ? feed.side : suggestSide(data.feeds);
-  edDelete.hidden = feed === null;
-  edError.hidden = true;
-  editor.showModal();
+/** A feed or a pump has a start and an end; a bottle or a diaper only a moment. */
+const isTimed = (type: EntryType): boolean => type === "feed" || type === "pump";
+
+/** The editor's fields, filled from the entry being changed. */
+function draftOf(entry: Entry): EntryDraft {
+  const base: EntryDraft = {
+    id: null,
+    type: "feed",
+    start: entry.at,
+    end: null,
+    side: "left",
+    pumpSide: "left",
+    bottleKind: "formula",
+    diaperKind: "wet",
+    ml: null,
+    note: "",
+  };
+  if (entry.feed)
+    return {
+      ...base,
+      id: entry.feed.id,
+      start: entry.feed.start,
+      end: entry.feed.end,
+      side: entry.feed.side,
+      note: entry.feed.note ?? "",
+    };
+  if (entry.bottle)
+    return {
+      ...base,
+      id: entry.bottle.id,
+      type: "bottle",
+      start: entry.bottle.at,
+      bottleKind: entry.bottle.kind,
+      ml: entry.bottle.ml,
+    };
+  if (entry.pump)
+    return {
+      ...base,
+      id: entry.pump.id,
+      type: "pump",
+      start: entry.pump.start,
+      end: entry.pump.end,
+      pumpSide: entry.pump.side,
+      ml: entry.pump.ml,
+    };
+  const diaper = entry.diaper;
+  return diaper
+    ? { ...base, id: diaper.id, type: "diaper", start: diaper.at, diaperKind: diaper.kind }
+    : base;
 }
 
-editorForm.addEventListener("submit", (event) => {
+/** Draw the editor for the current type, showing only the fields that type has. */
+function syncEditor(): void {
+  const d = draft;
+  if (!d) return;
+  entryTitle.textContent = d.id ? t("Edit entry") : t("Add an entry");
+  document
+    .querySelectorAll<HTMLButtonElement>("[data-entry-type]")
+    .forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.entryType === d.type)));
+  const timed = isTimed(d.type);
+  entryRows.started.hidden = !timed;
+  entryRows.at.hidden = timed;
+  entryRows.ended.hidden = !timed;
+  // A finished feed keeps the time it banked on each side, so its side is not a choice.
+  entryRows.side.hidden = d.type !== "feed" || (d.id !== null && editingEntry?.feed !== undefined);
+  entryRows.pumpSide.hidden = d.type !== "pump";
+  entryRows.bottleKind.hidden = d.type !== "bottle";
+  entryRows.diaperKind.hidden = d.type !== "diaper";
+  entryRows.amount.hidden = d.type !== "bottle" && d.type !== "pump";
+  entryRows.note.hidden = d.type !== "feed";
+  entryStart.value = toLocalInput(d.start);
+  entryAt.value = toLocalInput(d.start);
+  entryEnd.value = d.end === null ? "" : toLocalInput(d.end);
+  entrySide.value = d.side;
+  entryPumpSide.value = d.pumpSide;
+  entryBottleKind.value = d.bottleKind;
+  entryDiaperKind.value = d.diaperKind;
+  entryAmount.value = amountToInput(d.ml, settings.units);
+  entryAmountUnit.textContent = settings.units;
+  entryNote.value = d.note;
+  entryDelete.hidden = d.id === null;
+  entryError.hidden = true;
+  entryAmountError.hidden = true;
+}
+
+/** Open the editor on an entry from the log, or on a new feed. */
+function openEntry(entry: Entry | null): void {
+  editingEntry = entry;
+  draft = entry
+    ? draftOf(entry)
+    : {
+        id: null,
+        type: "feed",
+        start: Date.now() - 10 * MINUTE,
+        end: Date.now(),
+        side: suggestSide(data.feeds),
+        pumpSide: "left",
+        bottleKind: "formula",
+        diaperKind: "wet",
+        ml: null,
+        note: "",
+      };
+  syncEditor();
+  entryEditor.showModal();
+}
+
+// What the entry is. Changing it keeps the time and offers that type's own fields.
+document.querySelectorAll<HTMLButtonElement>("[data-entry-type]").forEach((button) =>
+  button.addEventListener("click", () => {
+    if (!draft) return;
+    const type = button.dataset.entryType as EntryType;
+    if (isTimed(type) && draft.end === null) draft.end = draft.start + 10 * MINUTE;
+    draft.type = type;
+    syncEditor();
+  }),
+);
+
+entryForm.addEventListener("submit", (event) => {
   event.preventDefault();
-  const start = fromLocalInput(edStart.value);
-  const end = fromLocalInput(edEnd.value);
-  if (start === null || end === null || end < start) {
-    edError.hidden = false;
+  const d = draft;
+  if (!d) return;
+  const timed = isTimed(d.type);
+  // A time field is only minutes deep, so an untouched one keeps the seconds it was logged with.
+  const startText = timed ? entryStart.value : entryAt.value;
+  const start = startText === toLocalInput(d.start) ? d.start : fromLocalInput(startText);
+  const endText = timed ? entryEnd.value : "";
+  const end = !timed
+    ? null
+    : endText === (d.end === null ? "" : toLocalInput(d.end))
+      ? d.end
+      : fromLocalInput(endText);
+  if (start === null || (timed && (end === null || end < start))) {
+    entryError.hidden = false;
     return;
   }
-  const note = edNote.value.trim().slice(0, 200);
-
-  if (editing) {
-    const updated: Feed = retimeFeed(editing, start, end);
-    if (note) updated.note = note;
-    else delete updated.note;
-    data.feeds = data.feeds.map((feed) => (feed === editing ? updated : feed));
-  } else {
-    const pick = edSide.value === "left" ? "left" : edSide.value === "both" ? "both" : "right";
-    const feed = manualFeed(start, end, pick);
-    if (note) feed.note = note;
-    data.feeds.push(feed);
+  const typed = entryAmount.value.trim();
+  const ml =
+    d.type === "bottle" || d.type === "pump" ? amountToMl(entryAmount.value, settings.units) : null;
+  if (
+    (d.type === "bottle" && (ml === null || ml <= 0)) ||
+    (d.type === "pump" && typed && ml === null)
+  ) {
+    entryAmountError.hidden = false;
+    return;
   }
+
+  const id = d.id ?? crypto.randomUUID();
+  // An entry can change type, so whatever it was is dropped and written again.
+  if (d.id) {
+    data.feeds = data.feeds.filter((feed) => feed.id !== id);
+    data.diapers = data.diapers.filter((diaper) => diaper.id !== id);
+    data.bottles = data.bottles.filter((bottle) => bottle.id !== id);
+    data.pumps = data.pumps.filter((pump) => pump.id !== id);
+  }
+
+  if (d.type === "feed") {
+    const began = start;
+    const finished = end as number;
+    const before = editingEntry?.feed;
+    const feed: Feed =
+      before && before.id === id
+        ? retimeFeed(before, began, finished)
+        : {
+            id,
+            start: began,
+            end: finished,
+            side: d.side === "left" ? "left" : "right",
+            sideStart: null,
+            leftMs:
+              d.side === "right"
+                ? 0
+                : d.side === "both"
+                  ? Math.round((finished - began) / 2)
+                  : finished - began,
+            rightMs:
+              d.side === "left"
+                ? 0
+                : d.side === "both"
+                  ? finished - began - Math.round((finished - began) / 2)
+                  : finished - began,
+          };
+    const note = d.note.trim().slice(0, 200);
+    if (note) feed.note = note;
+    else delete feed.note;
+    data.feeds.push(feed);
+  } else if (d.type === "bottle") {
+    data.bottles.push({ id, at: start, ml: ml as number, kind: d.bottleKind });
+  } else if (d.type === "pump") {
+    data.pumps.push({ id, start, end: end as number, side: d.pumpSide, ml });
+  } else {
+    data.diapers.push({ id, at: start, kind: d.diaperKind });
+  }
+
   save();
   renderAll();
-  showToast(t("Feed saved."));
-  editor.close();
+  showToast(t("Entry saved."));
+  entryEditor.close();
 });
 
-$("ed-cancel").addEventListener("click", () => editor.close());
-editor.addEventListener("close", () => {
-  editing = null;
+$("entry-cancel").addEventListener("click", () => entryEditor.close());
+entryEditor.addEventListener("close", () => {
+  editingEntry = null;
+  draft = null;
 });
 
-edDelete.addEventListener("click", () => {
-  if (!editing) return;
-  forget(editing.id);
-  data.feeds = data.feeds.filter((feed) => feed !== editing);
+entryDelete.addEventListener("click", () => {
+  const d = draft;
+  if (!d?.id) return;
+  const id = d.id;
+  forget(id);
+  data.feeds = data.feeds.filter((feed) => feed.id !== id);
+  data.diapers = data.diapers.filter((diaper) => diaper.id !== id);
+  data.bottles = data.bottles.filter((bottle) => bottle.id !== id);
+  data.pumps = data.pumps.filter((pump) => pump.id !== id);
   save();
   renderAll();
-  showToast(t("Feed deleted."));
-  editor.close();
+  showToast(t("Entry deleted."));
+  entryEditor.close();
 });
 
 /* ---------- the quick sheet: a feed that was not timed ---------- */
@@ -837,71 +1027,12 @@ quickForm.addEventListener("submit", (event) => {
 $("quick-exact").addEventListener("click", () => {
   const end = quickEnd();
   quickFeed.close();
-  openEditor(null);
-  edStart.value = toLocalInput(end - quickMin * MINUTE);
-  edEnd.value = toLocalInput(end);
-  edSide.value = quickSide;
-});
-
-/** Edit the amount of a bottle or a pump, or delete it. */
-function openAmountEditor(target: AmountTarget): void {
-  editingAmount = target;
-  const isBottle = "bottle" in target;
-  const at = isBottle ? target.bottle.at : target.pump.start;
-  const ml = isBottle ? target.bottle.ml : target.pump.ml;
-  amountTitle.textContent = isBottle ? t("Bottle") : t("Pump");
-  amountWhen.textContent = t("At {time}", { time: time(at) });
-  amountInput.value = amountToInput(ml, settings.units);
-  amountUnit.textContent = settings.units;
-  amountError.hidden = true;
-  amountEditor.showModal();
-}
-
-amountForm.addEventListener("submit", (event) => {
-  event.preventDefault();
-  const target = editingAmount;
-  if (!target) return;
-  const ml = amountToMl(amountInput.value, settings.units);
-  const isBottle = "bottle" in target;
-  if (ml === null || (isBottle && ml <= 0)) {
-    amountError.hidden = false;
-    return;
-  }
-  if (isBottle) {
-    const bottle = target.bottle;
-    data.bottles = data.bottles.map((b) => (b === bottle ? { ...b, ml } : b));
-  } else {
-    const pump = target.pump;
-    data.pumps = data.pumps.map((p) => (p === pump ? { ...p, ml } : p));
-  }
-  save();
-  renderAll();
-  showToast(t("Amount saved."));
-  amountEditor.close();
-});
-
-$("amount-cancel").addEventListener("click", () => amountEditor.close());
-amountEditor.addEventListener("close", () => {
-  editingAmount = null;
-});
-
-amountDelete.addEventListener("click", () => {
-  const target = editingAmount;
-  if (!target) return;
-  if ("bottle" in target) {
-    const bottle = target.bottle;
-    forget(bottle.id);
-    data.bottles = data.bottles.filter((b) => b !== bottle);
-    showToast(t("Bottle removed."));
-  } else {
-    const pump = target.pump;
-    forget(pump.id);
-    data.pumps = data.pumps.filter((p) => p !== pump);
-    showToast(t("Pump removed."));
-  }
-  save();
-  renderAll();
-  amountEditor.close();
+  openEntry(null);
+  if (!draft) return;
+  draft.start = end - quickMin * MINUTE;
+  draft.end = end;
+  draft.side = quickSide;
+  syncEditor();
 });
 
 log.addEventListener("click", (event) => {
@@ -923,19 +1054,25 @@ log.addEventListener("click", (event) => {
   const feedButton = target.closest<HTMLElement>("[data-feed]");
   if (feedButton) {
     const feed = data.feeds.find((f) => f.id === feedButton.dataset.feed);
-    if (feed && feed.end !== null) openEditor(feed);
+    if (feed && feed.end !== null) openEntry({ at: feed.start, feed });
     return;
   }
   const bottleButton = target.closest<HTMLElement>("[data-bottle]");
   if (bottleButton) {
     const bottle = data.bottles.find((b) => b.id === bottleButton.dataset.bottle);
-    if (bottle) openAmountEditor({ bottle });
+    if (bottle) openEntry({ at: bottle.at, bottle });
     return;
   }
   const pumpButton = target.closest<HTMLElement>("[data-pump]");
   if (pumpButton) {
     const pump = data.pumps.find((p) => p.id === pumpButton.dataset.pump);
-    if (pump && pump.end !== null) openAmountEditor({ pump });
+    if (pump && pump.end !== null) openEntry({ at: pump.start, pump });
+    return;
+  }
+  const diaperButton = target.closest<HTMLElement>("[data-diaper-entry]");
+  if (diaperButton) {
+    const diaper = data.diapers.find((d) => d.id === diaperButton.dataset.diaperEntry);
+    if (diaper) openEntry({ at: diaper.at, diaper });
     return;
   }
   const removeButton = target.closest<HTMLElement>("[data-del-diaper]");
@@ -964,7 +1101,7 @@ $("clear").addEventListener("click", () => {
   showToast(t("Log cleared."));
 });
 
-$("add-missed").addEventListener("click", () => openEditor(null));
+$("add-missed").addEventListener("click", () => openEntry(null));
 
 $("export").addEventListener("click", () => {
   download("nursing-tracker.csv", toCsv(data, getLocale()), "text/csv;charset=utf-8");
