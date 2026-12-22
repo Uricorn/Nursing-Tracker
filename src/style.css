@@ -215,9 +215,12 @@ body[data-state="nursing"] .orb-wrap {
   gap: 0.6rem;
   align-items: center;
 }
+/* When the row wraps, the buttons stack: give the second row the air of the
+   cards, not the narrow gap of two buttons side by side. */
 .actions.wrap {
   flex-wrap: wrap;
   justify-content: center;
+  row-gap: 0.875rem;
 }
 .actions.center {
   justify-content: center;
